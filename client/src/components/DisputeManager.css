@@ -1,0 +1,300 @@
+/* ── Layout ──────────────────────────────────────────────────────────────── */
+.dm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .dm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Panel ───────────────────────────────────────────────────────────────── */
+.dm-panel {
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dm-panel-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0;
+}
+
+.dm-panel-desc {
+  font-size: 13.5px;
+  color: #697386;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Type selector ───────────────────────────────────────────────────────── */
+.dm-type-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dm-type-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid #e3e8ee;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  background: #fafafa;
+}
+
+.dm-type-btn input[type="radio"] {
+  margin-top: 2px;
+  accent-color: #625afa;
+  flex-shrink: 0;
+}
+
+.dm-type-btn div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dm-type-btn strong {
+  font-size: 13.5px;
+  color: #1a1f36;
+}
+
+.dm-type-btn span {
+  font-size: 12px;
+  color: #697386;
+}
+
+.dm-type-btn--active {
+  border-color: #625afa;
+  background: #f5f4ff;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.dm-btn {
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.dm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dm-btn--danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+.dm-btn--danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.dm-btn--secondary {
+  background: #f6f9fc;
+  color: #3c4257;
+  border: 1px solid #e3e8ee;
+}
+
+.dm-btn--secondary:hover:not(:disabled) {
+  background: #eef2ff;
+}
+
+/* ── Outcome buttons ─────────────────────────────────────────────────────── */
+.dm-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dm-outcomes-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #3c4257;
+  margin: 0;
+}
+
+.dm-outcomes-row {
+  display: flex;
+  gap: 10px;
+}
+
+.dm-outcomes-hint {
+  font-size: 12px;
+  color: #8792a2;
+  margin: 0;
+}
+
+.dm-btn--win {
+  background: #16a34a;
+  color: #fff;
+  flex: 1;
+}
+
+.dm-btn--win:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.dm-btn--lose {
+  background: #dc2626;
+  color: #fff;
+  flex: 1;
+}
+
+.dm-btn--lose:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.dm-btn--inquiry {
+  background: #d97706;
+  color: #fff;
+  flex: 1;
+}
+
+.dm-btn--inquiry:hover:not(:disabled) {
+  background: #b45309;
+}
+
+/* ── Load row ────────────────────────────────────────────────────────────── */
+.dm-load-row {
+  display: flex;
+  gap: 8px;
+}
+
+.dm-input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  color: #1a1f36;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+
+.dm-input:focus {
+  outline: none;
+  border-color: #625afa;
+  box-shadow: 0 0 0 3px rgba(98, 90, 250, 0.12);
+}
+
+/* ── Result card ─────────────────────────────────────────────────────────── */
+.dm-result {
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dm-result-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #697386;
+  margin: 0 0 4px;
+}
+
+.dm-result-updated {
+  color: #16a34a;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+}
+
+.dm-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.dm-result-row span:first-child {
+  color: #697386;
+  white-space: nowrap;
+}
+
+.dm-result-row code {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  background: #eef2ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #3730a3;
+  word-break: break-all;
+  text-align: right;
+}
+
+.dm-result-note {
+  font-size: 12px;
+  color: #8792a2;
+  margin: 0;
+  font-style: italic;
+}
+
+/* ── Status badge ────────────────────────────────────────────────────────── */
+.dm-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.dm-badge--open {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.dm-badge--won {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.dm-badge--lost {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.dm-badge--closed {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+/* ── Error ───────────────────────────────────────────────────────────────── */
+.dm-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #dc2626;
+}

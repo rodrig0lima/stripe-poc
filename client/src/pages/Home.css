@@ -1,0 +1,87 @@
+.home {
+  max-width: 900px;
+}
+
+.home-hero {
+  margin-bottom: 40px;
+}
+
+.home-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin-bottom: 10px;
+}
+
+.home-subtitle {
+  font-size: 15px;
+  color: #697386;
+  max-width: 600px;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.home-subtitle code {
+  font-family: "Courier New", Courier, monospace;
+  background: #eef2ff;
+  color: #625afa;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 13px;
+}
+
+.home-docs-link {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #625afa;
+  text-decoration: underline;
+}
+
+.home-section {
+  margin-bottom: 36px;
+}
+
+.home-category {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8792a2;
+  margin-bottom: 14px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.component-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  transition: box-shadow 0.15s, border-color 0.15s;
+  cursor: pointer;
+}
+
+.component-card:hover {
+  border-color: #625afa;
+  box-shadow: 0 2px 8px rgba(98, 90, 250, 0.12);
+}
+
+.component-card-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1f36;
+}
+
+.component-card-desc {
+  font-size: 12.5px;
+  color: #697386;
+  line-height: 1.5;
+}

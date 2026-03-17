@@ -1,0 +1,26 @@
+.wrapper-notice {
+  padding: 16px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.wrapper-loading {
+  background: #f6f9fc;
+  color: #697386;
+  border: 1px solid #e3e8ee;
+}
+
+.wrapper-error {
+  background: #fff5f5;
+  color: #c0392b;
+  border: 1px solid #f5c6cb;
+}
+
+.wrapper-notice code {
+  font-family: "Courier New", Courier, monospace;
+  background: rgba(0, 0, 0, 0.06);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 13px;
+}

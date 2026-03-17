@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cd /Users/rodrigo.lima/code/stripe-poc/client && npm install @stripe/stripe-js @stripe/react-stripe-js)",
+      "Bash(npx tsc:*)",
+      "WebFetch(domain:docs.stripe.com)"
+    ]
+  }
+}

@@ -1,0 +1,648 @@
+/* ── Config wrapper ───────────────────────────────── */
+.ecf-config {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 48px;
+}
+
+.ecf-config-card {
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 12px;
+  padding: 32px;
+  width: 100%;
+  max-width: 680px;
+}
+
+.ecf-config-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0 0 20px;
+}
+
+/* ── Account info ─────────────────────────────────── */
+.ecf-account-info {
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ecf-account-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8792a2;
+}
+
+.ecf-account-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ecf-account-info-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ecf-obo-toggle {
+  flex-shrink: 0;
+}
+
+.ecf-obo-toggle .ecf-toggle-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 12px;
+  color: #3c4257;
+}
+
+.ecf-account-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ecf-account-id {
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 13px;
+  color: #3c4257;
+  background: none;
+  word-break: break-all;
+}
+
+.ecf-obo-badge {
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 11px;
+  font-weight: 600;
+  background: #eef2ff;
+  color: #625afa;
+  border: 1px solid #c7d2fe;
+  border-radius: 4px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+/* ── Error ────────────────────────────────────────── */
+.ecf-error {
+  background: #fff5f5;
+  border: 1px solid #fed7d7;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #c53030;
+  margin-bottom: 20px;
+}
+
+/* ── Form ─────────────────────────────────────────── */
+.ecf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ── Sections ─────────────────────────────────────── */
+.ecf-section {
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.ecf-section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 13px 16px;
+  background: #f6f9fc;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1a1f36;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.ecf-section-toggle:hover {
+  background: #eef2ff;
+}
+
+.ecf-chevron {
+  color: #8792a2;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.ecf-chevron.open {
+  transform: rotate(180deg);
+}
+
+.ecf-section-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 1px solid #e3e8ee;
+}
+
+/* ── Fields ───────────────────────────────────────── */
+.ecf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.ecf-field-half {
+  max-width: 50%;
+  flex: none;
+  width: 50%;
+}
+
+.ecf-field-narrow {
+  flex: 0 0 130px;
+  max-width: 130px;
+}
+
+.ecf-field label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #3c4257;
+}
+
+.ecf-field input,
+.ecf-field select {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: #1a1f36;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ecf-field input:focus,
+.ecf-field select:focus {
+  border-color: #625afa;
+  box-shadow: 0 0 0 3px rgba(98, 90, 250, 0.12);
+}
+
+.ecf-field input:disabled {
+  background: #f6f9fc;
+  color: #8792a2;
+  cursor: not-allowed;
+}
+
+.ecf-field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.ecf-field-hint {
+  font-size: 12px;
+  color: #8792a2;
+  line-height: 1.4;
+}
+
+/* ── Toggle switches ──────────────────────────────── */
+.ecf-toggle-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ecf-toggle-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ecf-toggle-text {
+  font-size: 13px;
+  color: #3c4257;
+  font-weight: 500;
+}
+
+.ecf-toggle-wrap {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.ecf-toggle-wrap input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.ecf-toggle-track {
+  position: absolute;
+  inset: 0;
+  background: #d1d5db;
+  border-radius: 20px;
+  transition: background 0.2s;
+  cursor: pointer;
+}
+
+.ecf-toggle-track::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: 3px;
+  top: 3px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+.ecf-toggle-wrap input:checked + .ecf-toggle-track {
+  background: #625afa;
+}
+
+.ecf-toggle-wrap input:checked + .ecf-toggle-track::before {
+  transform: translateX(16px);
+}
+
+/* ── Checkbox grid (payment methods) ─────────────── */
+.ecf-checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 12px;
+}
+
+.ecf-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #3c4257;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ecf-checkbox-label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #625afa;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ── Custom field cards ───────────────────────────── */
+.ecf-custom-field-card {
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ecf-custom-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ecf-custom-field-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #8792a2;
+}
+
+.ecf-remove-btn {
+  background: none;
+  border: 1px solid #fca5a5;
+  border-radius: 5px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #dc2626;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ecf-remove-btn:hover {
+  background: #fef2f2;
+}
+
+.ecf-add-btn {
+  align-self: flex-start;
+  background: none;
+  border: 1px dashed #c7d2fe;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #625afa;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ecf-add-btn:hover {
+  background: #eef2ff;
+  border-color: #625afa;
+}
+
+/* ── Border style picker ──────────────────────────── */
+.ecf-border-picker {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ecf-border-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: #697386;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  min-width: 80px;
+}
+
+.ecf-border-btn:hover {
+  border-color: #625afa;
+  background: #f5f3ff;
+}
+
+.ecf-border-btn.active {
+  border-color: #625afa;
+  background: #eef2ff;
+  color: #625afa;
+}
+
+.ecf-border-preview {
+  display: block;
+  width: 52px;
+  height: 22px;
+  background: #d1d5db;
+  transition: border-radius 0.15s;
+}
+
+.ecf-border-btn.active .ecf-border-preview {
+  background: #625afa;
+}
+
+/* ── Color picker row ─────────────────────────────── */
+.ecf-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ecf-color-swatch {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  padding: 3px;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: none;
+}
+
+.ecf-color-swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.ecf-color-swatch::-webkit-color-swatch {
+  border: none;
+  border-radius: 3px;
+}
+
+.ecf-color-text {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-family: "SF Mono", "Fira Code", monospace;
+  color: #1a1f36;
+  background: #ffffff;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.ecf-color-text:focus {
+  border-color: #625afa;
+  box-shadow: 0 0 0 3px rgba(98, 90, 250, 0.12);
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+.ecf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.ecf-btn-primary {
+  background: #625afa;
+  color: #ffffff;
+}
+
+.ecf-btn-primary:hover:not(:disabled) {
+  background: #4f3ef7;
+}
+
+.ecf-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ecf-submit {
+  align-self: flex-end;
+  min-width: 180px;
+  margin-top: 12px;
+}
+
+/* ── Checkout container ───────────────────────────── */
+.ecf-checkout-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ecf-back-btn {
+  align-self: flex-start;
+  background: none;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #3c4257;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.ecf-back-btn:hover {
+  background: #f6f9fc;
+}
+
+/* ── Success state ────────────────────────────────── */
+.ecf-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.ecf-success-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ecf-success-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0;
+}
+
+.ecf-success-session {
+  font-size: 13px;
+  color: #697386;
+  margin: 0;
+}
+
+.ecf-success-session code {
+  font-family: "SF Mono", "Fira Code", monospace;
+  color: #3c4257;
+}
+
+.ecf-success-loading {
+  padding: 60px 20px;
+  text-align: center;
+  font-size: 14px;
+  color: #697386;
+}
+
+.ecf-success-fetch-error {
+  font-size: 13px;
+  color: #c53030;
+  background: #fff5f5;
+  border: 1px solid #fed7d7;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin: 0;
+  max-width: 480px;
+}
+
+.ecf-success-details {
+  width: 100%;
+  max-width: 480px;
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ecf-success-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px;
+  font-size: 13px;
+}
+
+.ecf-success-row-label {
+  color: #697386;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ecf-success-row-value {
+  color: #1a1f36;
+  text-align: right;
+  word-break: break-all;
+  font-size: 13px;
+}
+
+.ecf-success-row-value code {
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 12px;
+}
+
+.ecf-success-amount {
+  font-weight: 700;
+  font-size: 15px !important;
+  color: #0e6245;
+}
+
+.ecf-success-divider {
+  height: 1px;
+  background: #e3e8ee;
+  margin: 4px 0;
+}
+
+.ecf-success-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8792a2;
+  padding: 6px 18px 2px;
+  margin: 0;
+}

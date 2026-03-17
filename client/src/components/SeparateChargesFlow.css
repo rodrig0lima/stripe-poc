@@ -1,0 +1,452 @@
+/* ── Config ───────────────────────────────────────── */
+.scf-config {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 48px;
+}
+
+.scf-config-card {
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 12px;
+  padding: 32px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.scf-config-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0 0 20px;
+}
+
+/* ── Account info banner ──────────────────────────── */
+.scf-account-info {
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.scf-account-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.scf-account-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8792a2;
+}
+
+.scf-account-id {
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 12.5px;
+  color: #3c4257;
+  background: none;
+  word-break: break-all;
+}
+
+/* ── Error ────────────────────────────────────────── */
+.scf-error {
+  background: #fff5f5;
+  border: 1px solid #fed7d7;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #c53030;
+  margin-bottom: 20px;
+}
+
+/* ── Form ─────────────────────────────────────────── */
+.scf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.scf-field-half {
+  max-width: 50%;
+}
+
+.scf-field label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #3c4257;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scf-field-hint-inline {
+  font-size: 11px;
+  font-weight: 400;
+  color: #8792a2;
+}
+
+.scf-field input,
+.scf-field select {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: #1a1f36;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.scf-field input:focus,
+.scf-field select:focus {
+  border-color: #625afa;
+  box-shadow: 0 0 0 3px rgba(98, 90, 250, 0.12);
+}
+
+.scf-field-row {
+  display: flex;
+  gap: 12px;
+}
+
+/* ── Flow diagram ─────────────────────────────────── */
+.scf-flow-diagram {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.scf-flow-node {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3c4257;
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}
+
+.scf-flow-node--stripe {
+  background: #625afa;
+  color: #ffffff;
+  border-color: #625afa;
+}
+
+.scf-flow-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #8792a2;
+}
+
+.scf-flow-arrow-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: #8792a2;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+.scf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.scf-btn-primary {
+  background: #625afa;
+  color: #ffffff;
+}
+
+.scf-btn-primary:hover:not(:disabled) {
+  background: #4f3ef7;
+}
+
+.scf-btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.scf-btn-secondary {
+  background: #f6f9fc;
+  color: #3c4257;
+  border: 1px solid #e3e8ee;
+}
+
+.scf-btn-secondary:hover {
+  background: #eef2ff;
+  border-color: #625afa;
+  color: #625afa;
+}
+
+.scf-submit {
+  align-self: flex-end;
+  min-width: 200px;
+}
+
+/* ── Payment step ─────────────────────────────────── */
+.scf-payment-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.scf-back-btn {
+  align-self: flex-start;
+  background: none;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #3c4257;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.scf-back-btn:hover {
+  background: #f6f9fc;
+}
+
+.scf-payment-card {
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 12px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.scf-payment-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.scf-payment-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0 0 4px;
+}
+
+.scf-payment-description {
+  font-size: 13px;
+  color: #697386;
+  margin: 0;
+}
+
+.scf-payment-amount {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1f36;
+  white-space: nowrap;
+}
+
+.scf-payment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.scf-payment-error {
+  background: #fff5f5;
+  border: 1px solid #fed7d7;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #c53030;
+}
+
+.scf-pay-btn {
+  width: 100%;
+  height: 44px;
+  font-size: 15px;
+}
+
+/* ── Status screens (transferring / failed) ───────── */
+.scf-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 64px 20px;
+  text-align: center;
+}
+
+.scf-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #e3e8ee;
+  border-top-color: #625afa;
+  border-radius: 50%;
+  animation: scf-spin 0.8s linear infinite;
+}
+
+@keyframes scf-spin {
+  to { transform: rotate(360deg); }
+}
+
+.scf-status-text {
+  font-size: 14px;
+  color: #697386;
+  margin: 0;
+}
+
+.scf-status-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.scf-status-icon--failed {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.scf-status-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0;
+}
+
+.scf-status-message {
+  font-size: 13px;
+  color: #697386;
+  max-width: 420px;
+  margin: 0;
+}
+
+/* ── Success ──────────────────────────────────────── */
+.scf-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 40px 0;
+}
+
+.scf-success-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scf-success-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0;
+}
+
+.scf-result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+  max-width: 680px;
+}
+
+@media (max-width: 600px) {
+  .scf-result-grid { grid-template-columns: 1fr; }
+}
+
+.scf-result-card {
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  padding: 4px 0;
+}
+
+.scf-result-card-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8792a2;
+  padding: 10px 16px 4px;
+  margin: 0;
+}
+
+.scf-result-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  font-size: 13px;
+  border-top: 1px solid #e3e8ee;
+}
+
+.scf-result-row:first-of-type {
+  border-top: none;
+}
+
+.scf-result-row span:first-child {
+  color: #697386;
+  flex-shrink: 0;
+}
+
+.scf-result-row strong {
+  font-size: 15px;
+  color: #0e6245;
+}
+
+.scf-result-row code {
+  font-family: "SF Mono", "Fira Code", monospace;
+  font-size: 11px;
+  color: #3c4257;
+  word-break: break-all;
+  text-align: right;
+}
