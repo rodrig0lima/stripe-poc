@@ -17,7 +17,10 @@ import Documents from "./pages/Documents";
 import IssuingCardsList from "./pages/IssuingCardsList";
 import EmbeddedCheckout from "./pages/EmbeddedCheckout";
 import SeparateChargesTransfers from "./pages/SeparateChargesTransfers";
+import PaymentMethodSettings from "./pages/PaymentMethodSettings";
 import AdminDisputes from "./pages/AdminDisputes";
+import AdminPayoutSchedule from "./pages/AdminPayoutSchedule";
+import AdminExpressDashboard from "./pages/AdminExpressDashboard";
 
 export default function App() {
   return (
@@ -35,6 +38,7 @@ export default function App() {
           <Route path="/payments" element={<Payments />} />
           <Route path="/payment-details" element={<PaymentDetails />} />
           <Route path="/disputes" element={<DisputesList />} />
+          <Route path="/payment-method-settings" element={<PaymentMethodSettings />} />
 
           {/* Payouts */}
           <Route path="/payouts" element={<Payouts />} />
@@ -57,6 +61,8 @@ export default function App() {
 
           {/* Admin Actions */}
           <Route path="/admin/disputes" element={<AdminDisputes />} />
+          <Route path="/admin/payout-schedule" element={<AdminPayoutSchedule />} />
+          <Route path="/admin/express-dashboard" element={<AdminExpressDashboard />} />
         </Routes>
       </Layout>
     </BrowserRouter>

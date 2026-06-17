@@ -104,6 +104,15 @@ export const ROUTES: RouteDefinition[] = [
     description: "Access downloadable reports and documents.",
   },
 
+  // Embedded Components — Payments (continued)
+  {
+    path: "/payment-method-settings",
+    label: "Payment Method Settings",
+    section: "Embedded Components",
+    category: "Payments",
+    description: "Configure which payment methods are enabled for the connected account.",
+  },
+
   // Embedded Components — Financial Services
   {
     path: "/issuing-cards-list",
@@ -136,5 +145,23 @@ export const ROUTES: RouteDefinition[] = [
     section: "Admin Actions",
     category: "Disputes",
     description: "Create test disputes and simulate winning, losing, or inquiry outcomes.",
+  },
+
+  // Admin Actions — Payouts
+  {
+    path: "/admin/payout-schedule",
+    label: "Payout Schedule",
+    section: "Admin Actions",
+    category: "Payouts",
+    description: "Manage the connected account's payout interval, delay days, and trigger manual payouts.",
+  },
+
+  // Admin Actions — Express Dashboard
+  {
+    path: "/admin/express-dashboard",
+    label: "Express Dashboard",
+    section: "Admin Actions",
+    category: "Express Dashboard",
+    description: "Generate a time-limited Express Dashboard login link for the connected account.",
   },
 ];

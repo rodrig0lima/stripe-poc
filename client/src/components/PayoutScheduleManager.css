@@ -1,0 +1,358 @@
+/* ── Layout ──────────────────────────────────────────────────────────────── */
+.psm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .psm-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Panel ───────────────────────────────────────────────────────────────── */
+.psm-panel {
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.psm-panel-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0;
+}
+
+.psm-panel-desc {
+  font-size: 13.5px;
+  color: #697386;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ── Form ────────────────────────────────────────────────────────────────── */
+.psm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.psm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.psm-field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.psm-field-row .psm-field {
+  flex: 1;
+}
+
+.psm-field--half {
+  max-width: 240px;
+}
+
+.psm-field--narrow {
+  flex: 0 0 100px !important;
+}
+
+.psm-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3c4257;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.psm-label-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: #8792a2;
+}
+
+.psm-input {
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: #1a1f36;
+  background: #fff;
+  transition: border-color 0.15s;
+}
+
+.psm-input:focus {
+  outline: none;
+  border-color: #625afa;
+  box-shadow: 0 0 0 3px rgba(98, 90, 250, 0.12);
+}
+
+.psm-select {
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 13.5px;
+  color: #1a1f36;
+  background: #fff;
+  cursor: pointer;
+}
+
+.psm-select:focus {
+  outline: none;
+  border-color: #625afa;
+  box-shadow: 0 0 0 3px rgba(98, 90, 250, 0.12);
+}
+
+/* ── Interval radio group ────────────────────────────────────────────────── */
+.psm-interval-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.psm-interval-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1.5px solid #e3e8ee;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #fafafa;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.psm-interval-btn input[type="radio"] {
+  display: none;
+}
+
+.psm-interval-btn--active {
+  border-color: #625afa;
+  background: #f5f4ff;
+}
+
+.psm-interval-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1a1f36;
+}
+
+.psm-interval-hint {
+  font-size: 11.5px;
+  color: #8792a2;
+  line-height: 1.4;
+}
+
+/* ── Toggle ──────────────────────────────────────────────────────────────── */
+.psm-toggle-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.psm-toggle-wrap {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.psm-toggle-wrap input[type="checkbox"] {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.psm-toggle-track {
+  display: block;
+  width: 36px;
+  height: 20px;
+  background: #d1d5db;
+  border-radius: 10px;
+  transition: background 0.2s;
+  position: relative;
+}
+
+.psm-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s;
+}
+
+.psm-toggle-wrap input:checked + .psm-toggle-track {
+  background: #625afa;
+}
+
+.psm-toggle-wrap input:checked + .psm-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.psm-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.psm-toggle-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1a1f36;
+}
+
+.psm-toggle-hint {
+  font-size: 12px;
+  color: #697386;
+  line-height: 1.4;
+}
+
+/* ── Buttons ─────────────────────────────────────────────────────────────── */
+.psm-btn {
+  padding: 9px 18px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s, background 0.15s;
+  align-self: flex-start;
+}
+
+.psm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.psm-btn--primary {
+  background: #625afa;
+  color: #fff;
+}
+
+.psm-btn--primary:hover:not(:disabled) {
+  background: #4f46e5;
+}
+
+/* ── Result card ─────────────────────────────────────────────────────────── */
+.psm-result {
+  background: #f6f9fc;
+  border: 1px solid #e3e8ee;
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.psm-result-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #697386;
+  margin: 0 0 4px;
+}
+
+.psm-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.psm-result-row span:first-child {
+  color: #697386;
+  white-space: nowrap;
+}
+
+.psm-result-row code {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12px;
+  background: #eef2ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #3730a3;
+  word-break: break-all;
+  text-align: right;
+}
+
+.psm-capitalize {
+  text-transform: capitalize;
+}
+
+/* ── Status badge ────────────────────────────────────────────────────────── */
+.psm-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.psm-badge--paid {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.psm-badge--pending {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.psm-badge--transit {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.psm-badge--failed {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+/* ── States ──────────────────────────────────────────────────────────────── */
+.psm-loading {
+  font-size: 13.5px;
+  color: #8792a2;
+  padding: 8px 0;
+}
+
+.psm-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #dc2626;
+}
+
+.psm-notice {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #92400e;
+}

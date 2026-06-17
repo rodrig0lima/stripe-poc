@@ -61,12 +61,12 @@ app.post(
           // Payouts
           payouts: {
             enabled: true,
-            features: { instant_payouts: false, standard_payouts: true, edit_payout_schedule: true },
+            features: { instant_payouts: false, edit_payout_schedule: false },
           },
           payouts_list: { enabled: true },
           balances: {
             enabled: true,
-            features: { instant_payouts: false, standard_payouts: true, edit_payout_schedule: true },
+            features: { instant_payouts: false, edit_payout_schedule: false },
           },
 
           // Tax
@@ -90,10 +90,15 @@ app.post(
             },
           },
 
-          // Note: `issuing_cards_list` is not yet in the current Stripe Node
-          // SDK types (stripe@16). Enable it once the SDK is updated.
+          // Note: `issuing_cards_list` and `payment_method_settings` are not yet
+          // in the current Stripe Node SDK types (stripe@16). Enable once updated.
+          payment_method_settings: { enabled: true },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any,
+      }, {
+        // payment_method_settings requires the embedded_connect_beta=v2 private preview.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        apiVersion: "2024-06-20;embedded_connect_beta=v2" as any,
       });
 
       res.json({ client_secret: accountSession.client_secret });
@@ -132,6 +137,21 @@ interface CheckoutSessionBody {
     type: "text" | "numeric" | "dropdown";
     dropdownOptions: string;
   }>;
+  // Settlement
+  delayDays?: number;
+  // Invoice Creation (payment mode only)
+  invoiceCreation?: {
+    enabled: boolean;
+    description?: string;
+    footer?: string;
+    customFields?: Array<{ name: string; value: string }>;
+    accountTaxIds?: string[];
+    issuerType?: "self" | "account" | "";
+    issuerAccount?: string;
+    metadata?: Array<{ key: string; value: string }>;
+    amountTaxDisplay?: "exclude_tax" | "include_inclusive_tax" | "";
+    renderingTemplate?: string;
+  };
   // Custom Text
   customTextSubmit: string;
   customTextAfterSubmit: string;
@@ -161,6 +181,8 @@ app.post(
       billingAddressCollection, phoneNumberCollection, taxIdCollection,
       paymentMethodTypes, savedPaymentMethods, adaptivePricing,
       allowPromotionCodes, couponId,
+      delayDays,
+      invoiceCreation,
       customFields, customTextSubmit, customTextAfterSubmit,
       branding,
     } = req.body;
@@ -196,14 +218,20 @@ app.post(
 
       // Transfer destination — on_behalf_of lives inside payment_intent_data / subscription_data,
       // not at the top level of checkout.sessions.create.
+      // delay_days is not yet typed in the SDK; cast transfer_data to include it.
+      const transferData = {
+        destination: account,
+        ...(delayDays != null ? { delay_days: delayDays } : {}),
+      } as Stripe.Checkout.SessionCreateParams.PaymentIntentData.TransferData;
+
       if (mode === "subscription") {
         params.subscription_data = {
-          transfer_data: { destination: account },
+          transfer_data: transferData as Stripe.Checkout.SessionCreateParams.SubscriptionData.TransferData,
           ...(onBehalfOf ? { on_behalf_of: account } : {}),
         };
       } else {
         params.payment_intent_data = {
-          transfer_data: { destination: account },
+          transfer_data: transferData,
           ...(onBehalfOf ? { on_behalf_of: account } : {}),
         };
       }
@@ -274,6 +302,44 @@ app.post(
         if (Object.keys(bs).length > 0) {
           (params as Record<string, unknown>).branding_settings = bs;
         }
+      }
+
+      // Invoice creation — only applies to payment mode; subscriptions always generate invoices
+      if (invoiceCreation?.enabled && mode !== "subscription") {
+        const invoiceData: Stripe.Checkout.SessionCreateParams.InvoiceCreation.InvoiceData = {};
+
+        if (invoiceCreation.description) invoiceData.description = invoiceCreation.description;
+        if (invoiceCreation.footer) invoiceData.footer = invoiceCreation.footer;
+
+        const validInvoiceCF = (invoiceCreation.customFields ?? []).filter((f) => f.name && f.value);
+        if (validInvoiceCF.length > 0) invoiceData.custom_fields = validInvoiceCF;
+
+        if (invoiceCreation.accountTaxIds?.length) {
+          invoiceData.account_tax_ids = invoiceCreation.accountTaxIds;
+        }
+
+        if (invoiceCreation.issuerType === "self") {
+          invoiceData.issuer = { type: "self" };
+        } else if (invoiceCreation.issuerType === "account" && invoiceCreation.issuerAccount) {
+          invoiceData.issuer = { type: "account", account: invoiceCreation.issuerAccount };
+        }
+
+        const validMeta = (invoiceCreation.metadata ?? []).filter((m) => m.key);
+        if (validMeta.length > 0) {
+          invoiceData.metadata = Object.fromEntries(validMeta.map(({ key, value }) => [key, value]));
+        }
+
+        const renderingOptions: Stripe.Checkout.SessionCreateParams.InvoiceCreation.InvoiceData.RenderingOptions = {};
+        if (invoiceCreation.amountTaxDisplay) renderingOptions.amount_tax_display = invoiceCreation.amountTaxDisplay;
+        if (invoiceCreation.renderingTemplate) {
+          (renderingOptions as Record<string, unknown>).template = invoiceCreation.renderingTemplate;
+        }
+        if (Object.keys(renderingOptions).length > 0) invoiceData.rendering_options = renderingOptions;
+
+        params.invoice_creation = {
+          enabled: true,
+          ...(Object.keys(invoiceData).length > 0 ? { invoice_data: invoiceData } : {}),
+        };
       }
 
       const session = await stripe.checkout.sessions.create(params);
@@ -544,6 +610,146 @@ app.post(
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error";
       console.error("Error simulating dispute outcome:", message);
+      res.status(500).json({ error: message });
+    }
+  }
+);
+
+
+// ─── Admin: Payout Schedule ──────────────────────────────────────────────────
+
+app.get("/admin/payout-schedule", async (req: Request, res: Response) => {
+  const { account } = req.query as { account?: string };
+  if (!account) {
+    res.status(400).json({ error: "Missing required query param: account" });
+    return;
+  }
+  try {
+    const acct = await stripe.accounts.retrieve(account);
+    res.json({
+      schedule: acct.settings?.payouts?.schedule ?? null,
+      debit_negative_balances: acct.settings?.payouts?.debit_negative_balances ?? false,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("Error retrieving payout schedule:", message);
+    res.status(500).json({ error: message });
+  }
+});
+
+interface PayoutScheduleBody {
+  account: string;
+  interval: "manual" | "daily" | "weekly" | "monthly";
+  delay_days?: number;
+  weekly_anchor?: string;
+  monthly_anchor?: number;
+  debit_negative_balances?: boolean;
+}
+
+app.post(
+  "/admin/payout-schedule",
+  async (req: Request<object, object, PayoutScheduleBody>, res: Response) => {
+    const { account, interval, delay_days, weekly_anchor, monthly_anchor, debit_negative_balances } = req.body;
+
+    if (!account || !interval) {
+      res.status(400).json({ error: "Missing required fields: account, interval" });
+      return;
+    }
+
+    try {
+      const schedule: Record<string, unknown> = { interval };
+      if (delay_days != null) schedule.delay_days = delay_days;
+      if (interval === "weekly" && weekly_anchor) schedule.weekly_anchor = weekly_anchor;
+      if (interval === "monthly" && monthly_anchor != null) schedule.monthly_anchor = monthly_anchor;
+
+      const acct = await stripe.accounts.update(account, {
+        settings: {
+          payouts: {
+            schedule: schedule as Stripe.AccountUpdateParams.Settings.Payouts.Schedule,
+            ...(debit_negative_balances != null ? { debit_negative_balances } : {}),
+          },
+        },
+      });
+
+      res.json({ schedule: acct.settings?.payouts?.schedule ?? null });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error("Error updating payout schedule:", message);
+      res.status(500).json({ error: message });
+    }
+  }
+);
+
+interface ManualPayoutBody {
+  account: string;
+  amount: number;
+  currency: string;
+  description?: string;
+}
+
+app.post(
+  "/admin/manual-payout",
+  async (req: Request<object, object, ManualPayoutBody>, res: Response) => {
+    const { account, amount, currency, description } = req.body;
+
+    if (!account || !amount || !currency) {
+      res.status(400).json({ error: "Missing required fields: account, amount, currency" });
+      return;
+    }
+
+    try {
+      const payout = await stripe.payouts.create(
+        {
+          amount: Math.round(amount * 100),
+          currency,
+          description: description || undefined,
+        },
+        { stripeAccount: account }
+      );
+
+      res.json({
+        payout: {
+          id: payout.id,
+          amount: payout.amount,
+          currency: payout.currency,
+          status: payout.status,
+          arrival_date: payout.arrival_date,
+          description: payout.description,
+          method: payout.method,
+        },
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error("Error creating manual payout:", message);
+      res.status(500).json({ error: message });
+    }
+  }
+);
+
+// ─── Admin: Express Dashboard ────────────────────────────────────────────────
+
+/**
+ * POST /admin/express-dashboard-link
+ * Creates a time-limited Express Dashboard login link for the given connected account.
+ * Body: { account: string }
+ * Returns: { url: string }
+ */
+app.post(
+  "/admin/express-dashboard-link",
+  async (req: Request<object, object, { account: string }>, res: Response) => {
+    const { account } = req.body;
+
+    if (!account) {
+      res.status(400).json({ error: "Missing required field: account" });
+      return;
+    }
+
+    try {
+      const loginLink = await stripe.accounts.createLoginLink(account);
+      res.json({ url: loginLink.url });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error("Error creating Express Dashboard link:", message);
       res.status(500).json({ error: message });
     }
   }

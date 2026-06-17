@@ -55,6 +55,50 @@
   min-width: 0;
 }
 
+.ecf-account-info-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.ecf-delay-days-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ecf-delay-days-input {
+  width: 80px;
+  padding: 5px 8px;
+  border: 1px solid #c9d2df;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #1a1f36;
+  background: #fff;
+}
+
+.ecf-delay-days-input:focus {
+  outline: none;
+  border-color: #625afa;
+  box-shadow: 0 0 0 2px rgba(98, 90, 250, 0.15);
+}
+
+.ecf-delay-days-disabled .ecf-delay-days-input {
+  background: #f0f3f7;
+  color: #aab7c4;
+  cursor: not-allowed;
+}
+
+.ecf-delay-days-hint {
+  font-size: 10px;
+  font-weight: 500;
+  color: #aab7c4;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+
 .ecf-obo-toggle {
   flex-shrink: 0;
 }

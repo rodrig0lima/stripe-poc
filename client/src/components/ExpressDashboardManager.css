@@ -1,0 +1,140 @@
+.edm-panel {
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  padding: 24px;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.edm-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a1f36;
+  margin: 0;
+}
+
+.edm-desc {
+  font-size: 13.5px;
+  color: #697386;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.edm-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f7f8fa;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.edm-account-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #697386;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.edm-account-id {
+  font-size: 13px;
+  color: #1a1f36;
+  word-break: break-all;
+}
+
+.edm-error {
+  background: #fff5f5;
+  border: 1px solid #fca5a5;
+  border-radius: 6px;
+  color: #b91c1c;
+  font-size: 13px;
+  padding: 10px 14px;
+  line-height: 1.4;
+}
+
+.edm-result {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edm-result-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #15803d;
+  margin: 0;
+}
+
+.edm-url-row {
+  display: flex;
+  gap: 8px;
+}
+
+.edm-url-input {
+  flex: 1;
+  font-size: 12px;
+  font-family: monospace;
+  color: #1a1f36;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+
+.edm-result-hint {
+  font-size: 12px;
+  color: #697386;
+  margin: 0;
+}
+
+.edm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.edm-btn--primary {
+  background: #625afa;
+  color: #ffffff;
+  padding: 10px 20px;
+  align-self: flex-start;
+}
+
+.edm-btn--primary:hover:not(:disabled) {
+  background: #4f46e5;
+}
+
+.edm-btn--primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.edm-btn--open {
+  background: #1a1f36;
+  color: #ffffff;
+  padding: 7px 16px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.edm-btn--open:hover {
+  background: #2d3461;
+}

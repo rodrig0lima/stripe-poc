@@ -44,6 +44,31 @@ interface CustomFieldEntry {
   dropdownOptions: string;
 }
 
+interface InvoiceCustomField {
+  id: string;
+  name: string;
+  value: string;
+}
+
+interface InvoiceMetadataEntry {
+  id: string;
+  key: string;
+  value: string;
+}
+
+interface InvoiceConfig {
+  enabled: boolean;
+  description: string;
+  footer: string;
+  customFields: InvoiceCustomField[];
+  accountTaxIds: string;
+  issuerType: "" | "self" | "account";
+  issuerAccount: string;
+  metadata: InvoiceMetadataEntry[];
+  amountTaxDisplay: "" | "exclude_tax" | "include_inclusive_tax";
+  renderingTemplate: string;
+}
+
 interface CheckoutConfig {
   // Product
   productName: string;
@@ -64,8 +89,12 @@ interface CheckoutConfig {
   couponId: string;
   // Charge type
   onBehalfOf: boolean;
+  // Settlement
+  delayDays: number | "";
   // Custom Fields
   customFields: CustomFieldEntry[];
+  // Invoice Creation
+  invoice: InvoiceConfig;
   // Custom Text
   customTextSubmit: string;
   customTextAfterSubmit: string;
@@ -134,7 +163,20 @@ const DEFAULT_CONFIG: CheckoutConfig = {
   allowPromotionCodes: false,
   couponId: "",
   onBehalfOf: false,
+  delayDays: "",
   customFields: [],
+  invoice: {
+    enabled: false,
+    description: "",
+    footer: "",
+    customFields: [],
+    accountTaxIds: "",
+    issuerType: "",
+    issuerAccount: "",
+    metadata: [],
+    amountTaxDisplay: "",
+    renderingTemplate: "",
+  },
   customTextSubmit: "",
   customTextAfterSubmit: "",
   branding: {
@@ -209,6 +251,47 @@ export default function EmbeddedCheckoutFlow() {
 
   function updateBranding<K extends keyof BrandingConfig>(key: K, value: BrandingConfig[K]) {
     setConfig((prev) => ({ ...prev, branding: { ...prev.branding, [key]: value } }));
+  }
+
+  function updateInvoice<K extends keyof InvoiceConfig>(key: K, value: InvoiceConfig[K]) {
+    setConfig((prev) => ({ ...prev, invoice: { ...prev.invoice, [key]: value } }));
+  }
+
+  function addInvoiceCustomField() {
+    if (config.invoice.customFields.length >= 4) return;
+    updateInvoice("customFields", [
+      ...config.invoice.customFields,
+      { id: crypto.randomUUID(), name: "", value: "" },
+    ]);
+  }
+
+  function removeInvoiceCustomField(id: string) {
+    updateInvoice("customFields", config.invoice.customFields.filter((f) => f.id !== id));
+  }
+
+  function updateInvoiceCustomField(id: string, updates: Partial<InvoiceCustomField>) {
+    updateInvoice(
+      "customFields",
+      config.invoice.customFields.map((f) => (f.id === id ? { ...f, ...updates } : f))
+    );
+  }
+
+  function addInvoiceMetadata() {
+    updateInvoice("metadata", [
+      ...config.invoice.metadata,
+      { id: crypto.randomUUID(), key: "", value: "" },
+    ]);
+  }
+
+  function removeInvoiceMetadata(id: string) {
+    updateInvoice("metadata", config.invoice.metadata.filter((m) => m.id !== id));
+  }
+
+  function updateInvoiceMetadata(id: string, updates: Partial<InvoiceMetadataEntry>) {
+    updateInvoice(
+      "metadata",
+      config.invoice.metadata.map((m) => (m.id === id ? { ...m, ...updates } : m))
+    );
   }
 
   function updateCustomField(id: string, updates: Partial<CustomFieldEntry>) {
@@ -307,6 +390,7 @@ export default function EmbeddedCheckoutFlow() {
         body: JSON.stringify({
           account: ACCOUNT_ID,
           onBehalfOf: config.onBehalfOf,
+          ...(config.delayDays !== "" ? { delayDays: config.delayDays } : {}),
           productName: config.productName,
           amount: parseFloat(config.amount),
           currency: config.currency,
@@ -326,6 +410,24 @@ export default function EmbeddedCheckoutFlow() {
             type,
             dropdownOptions,
           })),
+          invoiceCreation: config.invoice.enabled && config.mode !== "subscription" ? {
+            enabled: true,
+            description: config.invoice.description || undefined,
+            footer: config.invoice.footer || undefined,
+            customFields: config.invoice.customFields
+              .filter((f) => f.name && f.value)
+              .map(({ name, value }) => ({ name, value })),
+            accountTaxIds: config.invoice.accountTaxIds
+              ? config.invoice.accountTaxIds.split(",").map((s) => s.trim()).filter(Boolean)
+              : undefined,
+            issuerType: config.invoice.issuerType || undefined,
+            issuerAccount: config.invoice.issuerAccount || undefined,
+            metadata: config.invoice.metadata
+              .filter((m) => m.key)
+              .map(({ key, value }) => ({ key, value })),
+            amountTaxDisplay: config.invoice.amountTaxDisplay || undefined,
+            renderingTemplate: config.invoice.renderingTemplate || undefined,
+          } : undefined,
           customTextSubmit: config.customTextSubmit,
           customTextAfterSubmit: config.customTextAfterSubmit,
           branding: config.branding,
@@ -376,20 +478,42 @@ export default function EmbeddedCheckoutFlow() {
                 {ACCOUNT_ID || "Not configured — set VITE_STRIPE_ACCOUNT_ID"}
               </code>
             </div>
-            <label className="ecf-toggle-label ecf-obo-toggle">
-              <span className="ecf-toggle-text">
-                <span>on_behalf_of</span>
-                {config.onBehalfOf && <span className="ecf-obo-badge">active</span>}
-              </span>
-              <div className="ecf-toggle-wrap">
+            <div className="ecf-account-info-right">
+              <div className={`ecf-delay-days-field${config.onBehalfOf ? " ecf-delay-days-disabled" : ""}`}>
+                <label htmlFor="delayDays" className="ecf-account-label">
+                  delay_days
+                  {config.onBehalfOf && <span className="ecf-delay-days-hint"> — n/a with OBO</span>}
+                </label>
                 <input
-                  type="checkbox"
-                  checked={config.onBehalfOf}
-                  onChange={(e) => set("onBehalfOf", e.target.checked)}
+                  id="delayDays"
+                  type="number"
+                  min="0"
+                  max="60"
+                  step="1"
+                  value={config.onBehalfOf ? "" : config.delayDays}
+                  onChange={(e) =>
+                    set("delayDays", e.target.value === "" ? "" : parseInt(e.target.value, 10))
+                  }
+                  placeholder="Default"
+                  className="ecf-delay-days-input"
+                  disabled={config.onBehalfOf}
                 />
-                <span className="ecf-toggle-track" />
               </div>
-            </label>
+              <label className="ecf-toggle-label ecf-obo-toggle">
+                <span className="ecf-toggle-text">
+                  <span>on_behalf_of</span>
+                  {config.onBehalfOf && <span className="ecf-obo-badge">active</span>}
+                </span>
+                <div className="ecf-toggle-wrap">
+                  <input
+                    type="checkbox"
+                    checked={config.onBehalfOf}
+                    onChange={(e) => set("onBehalfOf", e.target.checked)}
+                  />
+                  <span className="ecf-toggle-track" />
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -440,6 +564,7 @@ export default function EmbeddedCheckoutFlow() {
                       <option value="gbp">GBP</option>
                       <option value="cad">CAD</option>
                       <option value="aud">AUD</option>
+                      <option value="brl">BRL</option>
                     </select>
                   </div>
                   <div className="ecf-field">
@@ -691,6 +816,218 @@ export default function EmbeddedCheckoutFlow() {
                 )}
                 {config.customFields.length === 3 && (
                   <span className="ecf-field-hint">Maximum of 3 custom fields reached.</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ── Invoice ──────────────────────────────────── */}
+          <div className="ecf-section">
+            <button type="button" className="ecf-section-toggle" onClick={() => toggleSection("invoice")}>
+              <span>Invoice</span>
+              <svg className={`ecf-chevron ${isOpen("invoice") ? "open" : ""}`} width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {isOpen("invoice") && (
+              <div className="ecf-section-body">
+                {config.mode === "subscription" ? (
+                  <p className="ecf-field-hint">
+                    Invoices are always generated for subscriptions. Use the Stripe Dashboard to configure invoice settings for subscription invoices.
+                  </p>
+                ) : (
+                  <>
+                    <div className="ecf-toggle-group">
+                      <label className="ecf-toggle-label">
+                        <span className="ecf-toggle-text">Enable Invoice Creation</span>
+                        <div className="ecf-toggle-wrap">
+                          <input
+                            type="checkbox"
+                            checked={config.invoice.enabled}
+                            onChange={(e) => updateInvoice("enabled", e.target.checked)}
+                          />
+                          <span className="ecf-toggle-track" />
+                        </div>
+                      </label>
+                    </div>
+
+                    {config.invoice.enabled && (
+                      <>
+                        <div className="ecf-field">
+                          <label htmlFor="invoiceDescription">Description</label>
+                          <input
+                            id="invoiceDescription"
+                            type="text"
+                            value={config.invoice.description}
+                            onChange={(e) => updateInvoice("description", e.target.value)}
+                            placeholder="e.g. Services rendered for Q2"
+                          />
+                        </div>
+
+                        <div className="ecf-field">
+                          <label htmlFor="invoiceFooter">Footer</label>
+                          <input
+                            id="invoiceFooter"
+                            type="text"
+                            value={config.invoice.footer}
+                            onChange={(e) => updateInvoice("footer", e.target.value)}
+                            placeholder="e.g. Thank you for your business"
+                          />
+                        </div>
+
+                        <div className="ecf-field-row">
+                          <div className="ecf-field ecf-field-half">
+                            <label htmlFor="amountTaxDisplay">Tax Display</label>
+                            <select
+                              id="amountTaxDisplay"
+                              value={config.invoice.amountTaxDisplay}
+                              onChange={(e) => updateInvoice("amountTaxDisplay", e.target.value as InvoiceConfig["amountTaxDisplay"])}
+                            >
+                              <option value="">Default</option>
+                              <option value="exclude_tax">Exclude tax</option>
+                              <option value="include_inclusive_tax">Include inclusive tax</option>
+                            </select>
+                          </div>
+                          <div className="ecf-field ecf-field-half">
+                            <label htmlFor="renderingTemplate">Rendering Template ID</label>
+                            <input
+                              id="renderingTemplate"
+                              type="text"
+                              value={config.invoice.renderingTemplate}
+                              onChange={(e) => updateInvoice("renderingTemplate", e.target.value)}
+                              placeholder="e.g. invtmpl_..."
+                            />
+                          </div>
+                        </div>
+
+                        <div className="ecf-field">
+                          <label htmlFor="accountTaxIds">Account Tax IDs</label>
+                          <input
+                            id="accountTaxIds"
+                            type="text"
+                            value={config.invoice.accountTaxIds}
+                            onChange={(e) => updateInvoice("accountTaxIds", e.target.value)}
+                            placeholder="Comma-separated tax ID strings"
+                          />
+                        </div>
+
+                        <div className="ecf-field-row">
+                          <div className="ecf-field ecf-field-half">
+                            <label htmlFor="issuerType">Issuer</label>
+                            <select
+                              id="issuerType"
+                              value={config.invoice.issuerType}
+                              onChange={(e) => {
+                                updateInvoice("issuerType", e.target.value as InvoiceConfig["issuerType"]);
+                                if (e.target.value !== "account") updateInvoice("issuerAccount", "");
+                              }}
+                            >
+                              <option value="">Default</option>
+                              <option value="self">Self</option>
+                              <option value="account">Connected account</option>
+                            </select>
+                          </div>
+                          {config.invoice.issuerType === "account" && (
+                            <div className="ecf-field ecf-field-half">
+                              <label htmlFor="issuerAccount">Issuer Account ID</label>
+                              <input
+                                id="issuerAccount"
+                                type="text"
+                                value={config.invoice.issuerAccount}
+                                onChange={(e) => updateInvoice("issuerAccount", e.target.value)}
+                                placeholder="acct_..."
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="ecf-field">
+                          <label>Metadata</label>
+                          {config.invoice.metadata.map((entry) => (
+                            <div key={entry.id} className="ecf-custom-field-card" style={{ marginBottom: 8 }}>
+                              <div className="ecf-field-row">
+                                <div className="ecf-field">
+                                  <label>Key</label>
+                                  <input
+                                    type="text"
+                                    value={entry.key}
+                                    onChange={(e) => updateInvoiceMetadata(entry.id, { key: e.target.value })}
+                                    placeholder="e.g. order_id"
+                                  />
+                                </div>
+                                <div className="ecf-field">
+                                  <label>Value</label>
+                                  <input
+                                    type="text"
+                                    value={entry.value}
+                                    onChange={(e) => updateInvoiceMetadata(entry.id, { value: e.target.value })}
+                                    placeholder="e.g. ord_12345"
+                                  />
+                                </div>
+                                <div style={{ display: "flex", alignItems: "flex-end", paddingBottom: 2 }}>
+                                  <button
+                                    type="button"
+                                    className="ecf-remove-btn"
+                                    onClick={() => removeInvoiceMetadata(entry.id)}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                          <button type="button" className="ecf-add-btn" onClick={addInvoiceMetadata}>
+                            + Add Metadata
+                          </button>
+                        </div>
+
+                        <div className="ecf-field">
+                          <label>Invoice Custom Fields</label>
+                          {config.invoice.customFields.map((field) => (
+                            <div key={field.id} className="ecf-custom-field-card" style={{ marginBottom: 8 }}>
+                              <div className="ecf-field-row">
+                                <div className="ecf-field">
+                                  <label>Name</label>
+                                  <input
+                                    type="text"
+                                    value={field.name}
+                                    onChange={(e) => updateInvoiceCustomField(field.id, { name: e.target.value })}
+                                    placeholder="e.g. PO Number"
+                                  />
+                                </div>
+                                <div className="ecf-field">
+                                  <label>Value</label>
+                                  <input
+                                    type="text"
+                                    value={field.value}
+                                    onChange={(e) => updateInvoiceCustomField(field.id, { value: e.target.value })}
+                                    placeholder="e.g. PO-12345"
+                                  />
+                                </div>
+                                <div style={{ display: "flex", alignItems: "flex-end", paddingBottom: 2 }}>
+                                  <button
+                                    type="button"
+                                    className="ecf-remove-btn"
+                                    onClick={() => removeInvoiceCustomField(field.id)}
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                          {config.invoice.customFields.length < 4 && (
+                            <button type="button" className="ecf-add-btn" onClick={addInvoiceCustomField}>
+                              + Add Invoice Field
+                            </button>
+                          )}
+                          {config.invoice.customFields.length === 4 && (
+                            <span className="ecf-field-hint">Maximum of 4 invoice custom fields reached.</span>
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </>
                 )}
               </div>
             )}
