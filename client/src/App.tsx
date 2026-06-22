@@ -18,6 +18,7 @@ import IssuingCardsList from "./pages/IssuingCardsList";
 import EmbeddedCheckout from "./pages/EmbeddedCheckout";
 import SeparateChargesTransfers from "./pages/SeparateChargesTransfers";
 import PaymentMethodSettings from "./pages/PaymentMethodSettings";
+import ReportingChart from "./pages/ReportingChart";
 import AdminDisputes from "./pages/AdminDisputes";
 import AdminPayoutSchedule from "./pages/AdminPayoutSchedule";
 import AdminExpressDashboard from "./pages/AdminExpressDashboard";
@@ -51,6 +52,7 @@ export default function App() {
 
           {/* Reporting */}
           <Route path="/documents" element={<Documents />} />
+          <Route path="/reporting-chart" element={<ReportingChart />} />
 
           {/* Financial Services */}
           <Route path="/issuing-cards-list" element={<IssuingCardsList />} />

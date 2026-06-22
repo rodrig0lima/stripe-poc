@@ -61,12 +61,12 @@ app.post(
           // Payouts
           payouts: {
             enabled: true,
-            features: { instant_payouts: false, edit_payout_schedule: false },
+            features: { instant_payouts: false, standard_payouts: false, edit_payout_schedule: false },
           },
           payouts_list: { enabled: true },
           balances: {
             enabled: true,
-            features: { instant_payouts: false, edit_payout_schedule: false },
+            features: { instant_payouts: false, standard_payouts: false, edit_payout_schedule: false },
           },
 
           // Tax
@@ -90,9 +90,10 @@ app.post(
             },
           },
 
-          // Note: `issuing_cards_list` and `payment_method_settings` are not yet
-          // in the current Stripe Node SDK types (stripe@16). Enable once updated.
+          // Note: `issuing_cards_list`, `payment_method_settings`, and `reporting_chart`
+          // are not yet in the current Stripe Node SDK types (stripe@16). Enable once updated.
           payment_method_settings: { enabled: true },
+          reporting_chart: { enabled: true },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any,
       }, {

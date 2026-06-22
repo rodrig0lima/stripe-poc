@@ -1,0 +1,93 @@
+.rc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.rc-config {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+
+.rc-config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rc-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #697386;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rc-report-toggle {
+  display: flex;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.rc-report-btn {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #697386;
+  background: #ffffff;
+  border: none;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.rc-report-btn + .rc-report-btn {
+  border-left: 1px solid #e3e8ee;
+}
+
+.rc-report-btn--active {
+  background: #625afa;
+  color: #ffffff;
+}
+
+.rc-input,
+.rc-select {
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+  color: #1a1f36;
+  background: #ffffff;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  outline: none;
+}
+
+.rc-input:focus,
+.rc-select:focus {
+  border-color: #625afa;
+  box-shadow: 0 0 0 2px rgba(98, 90, 250, 0.15);
+}
+
+.rc-reset-btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #697386;
+  background: #f7f8fa;
+  border: 1px solid #e3e8ee;
+  border-radius: 6px;
+  cursor: pointer;
+  align-self: flex-end;
+  transition: background 0.12s;
+}
+
+.rc-reset-btn:hover {
+  background: #e3e8ee;
+}

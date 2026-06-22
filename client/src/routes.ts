@@ -103,6 +103,13 @@ export const ROUTES: RouteDefinition[] = [
     category: "Reporting",
     description: "Access downloadable reports and documents.",
   },
+  {
+    path: "/reporting-chart",
+    label: "Reporting Chart",
+    section: "Embedded Components",
+    category: "Reporting",
+    description: "Interactive chart for net volume or gross volume with configurable date range and granularity.",
+  },
 
   // Embedded Components — Payments (continued)
   {
