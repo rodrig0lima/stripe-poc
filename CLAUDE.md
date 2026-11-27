@@ -73,10 +73,15 @@ All endpoints are in a single file. No routers, no middleware abstractions beyon
 | Method | Path | Purpose |
 |---|---|---|
 | `POST` | `/account-session` | Creates a Stripe `AccountSession` for embedded components. Body: `{ account: string }`. Returns `{ client_secret }`. Enables all components explicitly; uses beta API version for `payment_method_settings`. |
-| `POST` | `/create-checkout-session` | Creates an embedded Checkout Session (destination charge). Accepts `CheckoutSessionBody` — product, customer, payment methods, promotions, custom fields, appearance/branding, `onBehalfOf` flag, `delayDays`, and `invoiceCreation` (full `invoice_data` including `description`, `footer`, `custom_fields`, `account_tax_ids`, `issuer`, `metadata`, `rendering_options`). Returns `{ clientSecret }`. |
+| `POST` | `/create-checkout-session` | Creates an embedded Checkout Session (destination charge). Accepts `CheckoutSessionBody` — product, customer, payment methods, promotions (`allowPromotionCodes`, or a pre-applied `couponId` / `promotionCodeId` via `discounts[]`), recommended products (`optionalItems` → `optional_items`, up to 10 Price IDs), custom fields, appearance/branding, `onBehalfOf` flag, `delayDays`, and `invoiceCreation` (full `invoice_data` including `description`, `footer`, `custom_fields`, `account_tax_ids`, `issuer`, `metadata`, `rendering_options`). Returns `{ clientSecret }`. |
 | `POST` | `/create-payment-intent-separate` | Creates a `PaymentIntent` on the **platform** account for Separate Charges & Transfers. Body: `{ amount, currency, description, transferGroup }`. Returns `{ clientSecret, paymentIntentId }`. |
 | `POST` | `/complete-separate-transfer` | Called after payment succeeds. Retrieves the `PaymentIntent`, finds the `Charge`, then creates a `Transfer` using `source_transaction`. Body: `{ paymentIntentId, transferAmount, destination, transferGroup }`. |
-| `GET` | `/checkout-session/:sessionId` | Retrieves a completed Checkout Session (used on the return URL page). |
+| `GET` | `/checkout-session/:sessionId` | Retrieves a completed Checkout Session (expands `total_details.breakdown` and `line_items` so the return page can show discounts and purchased items). |
+| `GET` | `/coupons` | Lists valid platform coupons. Returns `{ coupons }`. |
+| `POST` | `/coupons` | Creates a coupon. Body: `{ id?, name?, percentOff? \| amountOff?, currency?, duration, durationInMonths? }`. Returns `{ coupon }`. |
+| `GET` | `/promotion-codes` | Lists active promotion codes with their coupon. Returns `{ promotionCodes }`. |
+| `GET` | `/prices` | Lists active fixed-amount prices on active products (for recommended products). Query param: `currency?`. Returns `{ prices }`. |
+| `POST` | `/products` | Creates a product with a default price. Body: `{ name, amount, currency, interval? }`. Returns `{ price }`. |
 | `POST` | `/admin/create-test-dispute` | Creates a charge using `tok_createDispute` or `tok_createDisputeInquiry`, returns charge + dispute. Body: `{ type?: "fraud" \| "inquiry" }`. |
 | `GET` | `/admin/dispute/:id` | Retrieves dispute by ID. |
 | `POST` | `/admin/simulate-dispute-outcome` | Updates dispute evidence (`winning_evidence` / `losing_evidence`) or closes it. Body: `{ disputeId, outcome: "win" \| "lose" \| "inquiry" }`. |
@@ -86,7 +91,7 @@ All endpoints are in a single file. No routers, no middleware abstractions beyon
 | `POST` | `/admin/express-dashboard-link` | Creates a time-limited Express Dashboard login link for a connected account. Body: `{ account: string }`. Returns `{ url }`. |
 | `GET` | `/health` | `{ status: "ok" }` |
 
-**Known SDK gaps (stripe@16):** `disputes_list`, `issuing_cards_list`, and `payment_method_settings` are not yet typed in the Stripe Node SDK, so the `components` object in `/account-session` is cast as `any`. `rendering_options.template` on `invoice_creation` is also not typed and uses a `Record<string, unknown>` cast. Remove casts once the SDK catches up.
+**Known SDK gaps (stripe@16):** `disputes_list`, `issuing_cards_list`, and `payment_method_settings` are not yet typed in the Stripe Node SDK, so the `components` object in `/account-session` is cast as `any`. `rendering_options.template` on `invoice_creation` is also not typed and uses a `Record<string, unknown>` cast, as do `adaptive_pricing` and `optional_items` on the Checkout Session. Remove casts once the SDK catches up.
 
 **Beta API version:** `payment_method_settings` is a private preview feature. The `/account-session` endpoint passes `apiVersion: "2024-06-20;embedded_connect_beta=v2"` as a per-request option to stripe-node so that Stripe accepts the component. Other endpoints use the default API version.
 

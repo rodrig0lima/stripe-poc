@@ -24,6 +24,78 @@ interface SessionData {
   currency: string | null;
   customer_details: { email: string | null; name: string | null } | null;
   custom_fields: SessionCustomField[];
+  line_items?: { data: Array<{ id: string; description: string | null; quantity: number | null; amount_total: number }> };
+  total_details: {
+    amount_discount: number;
+    breakdown?: { discounts: Array<{ amount: number; discount: { coupon: CouponSummary; promotion_code: string | null } }> };
+  } | null;
+}
+
+interface CouponSummary {
+  id: string;
+  name: string | null;
+  percent_off: number | null;
+  amount_off: number | null;
+  currency: string | null;
+  duration: "once" | "repeating" | "forever";
+  duration_in_months: number | null;
+}
+
+interface PromotionCodeSummary {
+  id: string;
+  code: string;
+  coupon: CouponSummary;
+}
+
+interface PriceSummary {
+  id: string;
+  productId: string;
+  productName: string;
+  unit_amount: number;
+  currency: string;
+  type: "one_time" | "recurring";
+  interval: "day" | "week" | "month" | "year" | null;
+}
+
+interface OptionalItemEntry {
+  id: string;
+  price: string;
+  quantity: number;
+  adjustable: boolean;
+  minimum: number;
+  maximum: number;
+}
+
+function describePrice(p: PriceSummary): string {
+  const amount = new Intl.NumberFormat("en-US", { style: "currency", currency: p.currency.toUpperCase() })
+    .format(p.unit_amount / 100);
+  return p.interval ? `${amount} / ${p.interval}` : amount;
+}
+
+interface NewCouponForm {
+  name: string;
+  id: string;
+  type: "percent" | "amount";
+  value: string;
+  duration: "once" | "repeating" | "forever";
+  durationInMonths: string;
+}
+
+const DEFAULT_NEW_COUPON: NewCouponForm = {
+  name: "",
+  id: "",
+  type: "percent",
+  value: "20",
+  duration: "once",
+  durationInMonths: "3",
+};
+
+function describeCoupon(c: CouponSummary): string {
+  const off = c.percent_off != null
+    ? `${c.percent_off}% off`
+    : `${((c.amount_off ?? 0) / 100).toFixed(2)} ${(c.currency ?? "").toUpperCase()} off`;
+  const dur = c.duration === "repeating" ? `for ${c.duration_in_months} months` : c.duration;
+  return `${off} · ${dur}`;
 }
 
 interface BrandingConfig {
@@ -69,6 +141,12 @@ interface InvoiceConfig {
   renderingTemplate: string;
 }
 
+interface ConsentCollectionConfig {
+  promotions: "" | "auto" | "none";
+  termsOfService: "" | "none" | "required";
+  paymentMethodReuseAgreement: "" | "auto" | "hidden";
+}
+
 interface CheckoutConfig {
   // Product
   productName: string;
@@ -80,13 +158,20 @@ interface CheckoutConfig {
   billingAddressCollection: "auto" | "required";
   phoneNumberCollection: boolean;
   taxIdCollection: boolean;
+  // Consent Collection
+  consentCollection: ConsentCollectionConfig;
   // Payment Methods
   paymentMethodTypes: string[];
   savedPaymentMethods: "off" | "enabled" | "disabled";
   adaptivePricing: boolean;
   // Promotions
-  allowPromotionCodes: boolean;
+  // "customer_codes" = customer types a code; "preapplied" = discount applied when the session is created
+  discountMode: "none" | "customer_codes" | "preapplied";
+  discountSource: "coupon" | "promotion_code";
   couponId: string;
+  promotionCodeId: string;
+  // Recommended products (optional_items)
+  optionalItems: OptionalItemEntry[];
   // Charge type
   onBehalfOf: boolean;
   // Settlement
@@ -157,11 +242,19 @@ const DEFAULT_CONFIG: CheckoutConfig = {
   billingAddressCollection: "auto",
   phoneNumberCollection: false,
   taxIdCollection: false,
+  consentCollection: {
+    promotions: "",
+    termsOfService: "",
+    paymentMethodReuseAgreement: "",
+  },
   paymentMethodTypes: [],
   savedPaymentMethods: "off",
   adaptivePricing: false,
-  allowPromotionCodes: false,
+  discountMode: "none",
+  discountSource: "coupon",
   couponId: "",
+  promotionCodeId: "",
+  optionalItems: [],
   onBehalfOf: false,
   delayDays: "",
   customFields: [],
@@ -203,6 +296,17 @@ export default function EmbeddedCheckoutFlow() {
   const [sessionData, setSessionData] = useState<SessionData | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [sessionFetchError, setSessionFetchError] = useState<string | null>(null);
+  const [coupons, setCoupons] = useState<CouponSummary[]>([]);
+  const [promotionCodes, setPromotionCodes] = useState<PromotionCodeSummary[]>([]);
+  const [discountsLoaded, setDiscountsLoaded] = useState(false);
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [newCoupon, setNewCoupon] = useState<NewCouponForm>(DEFAULT_NEW_COUPON);
+  const [creatingCoupon, setCreatingCoupon] = useState(false);
+  const [prices, setPrices] = useState<PriceSummary[]>([]);
+  const [pricesLoaded, setPricesLoaded] = useState(false);
+  const [pricesError, setPricesError] = useState<string | null>(null);
+  const [newProduct, setNewProduct] = useState({ name: "", amount: "", recurring: false });
+  const [creatingProduct, setCreatingProduct] = useState(false);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -216,6 +320,135 @@ export default function EmbeddedCheckoutFlow() {
       .catch((err) => setSessionFetchError(err instanceof Error ? err.message : "Failed to load session"))
       .finally(() => setSessionLoading(false));
   }, [sessionId]);
+
+  // Load coupons / promotion codes lazily the first time "pre-applied discount" is selected
+  useEffect(() => {
+    if (config.discountMode !== "preapplied" || discountsLoaded) return;
+    setDiscountsLoaded(true);
+    loadDiscounts();
+  }, [config.discountMode, discountsLoaded]);
+
+  async function loadDiscounts() {
+    setDiscountError(null);
+    try {
+      const [couponRes, promoRes] = await Promise.all([
+        fetch(`${SERVER_URL}/coupons`).then((r) => r.json()),
+        fetch(`${SERVER_URL}/promotion-codes`).then((r) => r.json()),
+      ]);
+      if (couponRes.error) throw new Error(couponRes.error);
+      if (promoRes.error) throw new Error(promoRes.error);
+      setCoupons(couponRes.coupons);
+      setPromotionCodes(promoRes.promotionCodes);
+    } catch (err) {
+      setDiscountError(err instanceof Error ? err.message : "Failed to load coupons");
+    }
+  }
+
+  async function handleCreateCoupon() {
+    setCreatingCoupon(true);
+    setDiscountError(null);
+    try {
+      const value = parseFloat(newCoupon.value);
+      const res = await fetch(`${SERVER_URL}/coupons`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: newCoupon.id || undefined,
+          name: newCoupon.name || undefined,
+          ...(newCoupon.type === "percent"
+            ? { percentOff: value }
+            : { amountOff: value, currency: config.currency }),
+          duration: newCoupon.duration,
+          ...(newCoupon.duration === "repeating"
+            ? { durationInMonths: parseInt(newCoupon.durationInMonths, 10) }
+            : {}),
+        }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      const created = data.coupon as CouponSummary;
+      setCoupons((prev) => [created, ...prev]);
+      setConfig((prev) => ({ ...prev, discountSource: "coupon", couponId: created.id }));
+      setNewCoupon(DEFAULT_NEW_COUPON);
+    } catch (err) {
+      setDiscountError(err instanceof Error ? err.message : "Failed to create coupon");
+    } finally {
+      setCreatingCoupon(false);
+    }
+  }
+
+  // Load prices lazily the first time the Recommended Products section is opened
+  useEffect(() => {
+    if (!openSections.has("recommended") || pricesLoaded) return;
+    setPricesLoaded(true);
+    loadPrices();
+  }, [openSections, pricesLoaded]);
+
+  async function loadPrices() {
+    setPricesError(null);
+    try {
+      const data = await fetch(`${SERVER_URL}/prices`).then((r) => r.json());
+      if (data.error) throw new Error(data.error);
+      setPrices(data.prices);
+    } catch (err) {
+      setPricesError(err instanceof Error ? err.message : "Failed to load prices");
+    }
+  }
+
+  // optional_items must match the session currency; recurring prices are only allowed in
+  // subscription mode and must share the line item's billing interval.
+  function isPriceEligible(p: PriceSummary): boolean {
+    if (p.currency !== config.currency) return false;
+    if (p.type === "one_time") return true;
+    return config.mode === "subscription" && p.interval === config.billingInterval;
+  }
+
+  const eligiblePrices = prices.filter(isPriceEligible);
+
+  function addOptionalItem(price = "") {
+    setConfig((prev) => prev.optionalItems.length >= 10 ? prev : {
+      ...prev,
+      optionalItems: [
+        ...prev.optionalItems,
+        { id: crypto.randomUUID(), price, quantity: 1, adjustable: false, minimum: 0, maximum: 5 },
+      ],
+    });
+  }
+
+  function removeOptionalItem(id: string) {
+    set("optionalItems", config.optionalItems.filter((i) => i.id !== id));
+  }
+
+  function updateOptionalItem(id: string, updates: Partial<OptionalItemEntry>) {
+    set("optionalItems", config.optionalItems.map((i) => (i.id === id ? { ...i, ...updates } : i)));
+  }
+
+  async function handleCreateProduct() {
+    setCreatingProduct(true);
+    setPricesError(null);
+    try {
+      const res = await fetch(`${SERVER_URL}/products`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newProduct.name,
+          amount: parseFloat(newProduct.amount),
+          currency: config.currency,
+          ...(config.mode === "subscription" && newProduct.recurring ? { interval: config.billingInterval } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      const created = data.price as PriceSummary;
+      setPrices((prev) => [created, ...prev]);
+      addOptionalItem(created.id);
+      setNewProduct({ name: "", amount: "", recurring: false });
+    } catch (err) {
+      setPricesError(err instanceof Error ? err.message : "Failed to create product");
+    } finally {
+      setCreatingProduct(false);
+    }
+  }
 
   function set<K extends keyof CheckoutConfig>(key: K, value: CheckoutConfig[K]) {
     setConfig((prev) => ({ ...prev, [key]: value }));
@@ -247,6 +480,10 @@ export default function EmbeddedCheckoutFlow() {
 
   function removeCustomField(id: string) {
     set("customFields", config.customFields.filter((f) => f.id !== id));
+  }
+
+  function updateConsentCollection<K extends keyof ConsentCollectionConfig>(key: K, value: ConsentCollectionConfig[K]) {
+    setConfig((prev) => ({ ...prev, consentCollection: { ...prev.consentCollection, [key]: value } }));
   }
 
   function updateBranding<K extends keyof BrandingConfig>(key: K, value: BrandingConfig[K]) {
@@ -344,11 +581,43 @@ export default function EmbeddedCheckoutFlow() {
                 <span className="ecf-success-row-value ecf-success-amount">{amountFormatted}</span>
               </div>
             )}
+            {(sessionData.total_details?.amount_discount ?? 0) > 0 && sessionData.currency && (
+              <div className="ecf-success-row">
+                <span className="ecf-success-row-label">Discount</span>
+                <span className="ecf-success-row-value">
+                  −{new Intl.NumberFormat("en-US", { style: "currency", currency: sessionData.currency.toUpperCase() })
+                    .format(sessionData.total_details!.amount_discount / 100)}
+                  {sessionData.total_details?.breakdown?.discounts.map((d) => (
+                    <code key={d.discount.coupon.id} style={{ marginLeft: 8 }}>
+                      {d.discount.coupon.name ?? d.discount.coupon.id}
+                    </code>
+                  ))}
+                </span>
+              </div>
+            )}
             {sessionData.customer_details?.email && (
               <div className="ecf-success-row">
                 <span className="ecf-success-row-label">Customer</span>
                 <span className="ecf-success-row-value">{sessionData.customer_details.email}</span>
               </div>
+            )}
+
+            {(sessionData.line_items?.data.length ?? 0) > 1 && sessionData.currency && (
+              <>
+                <div className="ecf-success-divider" />
+                <p className="ecf-success-section-title">Items</p>
+                {sessionData.line_items!.data.map((li) => (
+                  <div key={li.id} className="ecf-success-row">
+                    <span className="ecf-success-row-label">
+                      {li.description ?? "Item"}{li.quantity && li.quantity > 1 ? ` × ${li.quantity}` : ""}
+                    </span>
+                    <span className="ecf-success-row-value">
+                      {new Intl.NumberFormat("en-US", { style: "currency", currency: sessionData.currency!.toUpperCase() })
+                        .format(li.amount_total / 100)}
+                    </span>
+                  </div>
+                ))}
+              </>
             )}
 
             {customFields.length > 0 && (
@@ -402,8 +671,25 @@ export default function EmbeddedCheckoutFlow() {
           paymentMethodTypes: config.paymentMethodTypes,
           savedPaymentMethods: config.savedPaymentMethods,
           adaptivePricing: config.adaptivePricing,
-          allowPromotionCodes: config.allowPromotionCodes,
-          couponId: config.couponId,
+          allowPromotionCodes: config.discountMode === "customer_codes",
+          couponId:
+            config.discountMode === "preapplied" && config.discountSource === "coupon" ? config.couponId : "",
+          promotionCodeId:
+            config.discountMode === "preapplied" && config.discountSource === "promotion_code"
+              ? config.promotionCodeId
+              : undefined,
+          optionalItems: config.optionalItems
+            .filter((i) => {
+              const price = prices.find((p) => p.id === i.price);
+              return price && isPriceEligible(price);
+            })
+            .map((i) => ({
+              price: i.price,
+              quantity: i.quantity,
+              adjustableQuantity: i.adjustable
+                ? { enabled: true, minimum: i.minimum, maximum: i.maximum }
+                : undefined,
+            })),
           customFields: config.customFields.map(({ key, label, type, dropdownOptions }) => ({
             key,
             label,
@@ -428,6 +714,7 @@ export default function EmbeddedCheckoutFlow() {
             amountTaxDisplay: config.invoice.amountTaxDisplay || undefined,
             renderingTemplate: config.invoice.renderingTemplate || undefined,
           } : undefined,
+          consentCollection: config.consentCollection,
           customTextSubmit: config.customTextSubmit,
           customTextAfterSubmit: config.customTextAfterSubmit,
           branding: config.branding,
@@ -642,6 +929,59 @@ export default function EmbeddedCheckoutFlow() {
             )}
           </div>
 
+          {/* ── Consent Collection ───────────────────────── */}
+          <div className="ecf-section">
+            <button type="button" className="ecf-section-toggle" onClick={() => toggleSection("consent")}>
+              <span>Consent Collection</span>
+              <svg className={`ecf-chevron ${isOpen("consent") ? "open" : ""}`} width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {isOpen("consent") && (
+              <div className="ecf-section-body">
+                <div className="ecf-field-row">
+                  <div className="ecf-field">
+                    <label htmlFor="consentPromotions">Promotions</label>
+                    <select
+                      id="consentPromotions"
+                      value={config.consentCollection.promotions}
+                      onChange={(e) => updateConsentCollection("promotions", e.target.value as ConsentCollectionConfig["promotions"])}
+                    >
+                      <option value="">Default</option>
+                      <option value="auto">Auto (show if applicable)</option>
+                      <option value="none">None (never show)</option>
+                    </select>
+                  </div>
+                  <div className="ecf-field">
+                    <label htmlFor="consentTerms">Terms of Service</label>
+                    <select
+                      id="consentTerms"
+                      value={config.consentCollection.termsOfService}
+                      onChange={(e) => updateConsentCollection("termsOfService", e.target.value as ConsentCollectionConfig["termsOfService"])}
+                    >
+                      <option value="">Default</option>
+                      <option value="none">None</option>
+                      <option value="required">Required</option>
+                    </select>
+                  </div>
+                  <div className="ecf-field">
+                    <label htmlFor="consentPmReuse">Payment Method Reuse Agreement</label>
+                    <select
+                      id="consentPmReuse"
+                      value={config.consentCollection.paymentMethodReuseAgreement}
+                      onChange={(e) => updateConsentCollection("paymentMethodReuseAgreement", e.target.value as ConsentCollectionConfig["paymentMethodReuseAgreement"])}
+                    >
+                      <option value="">Default</option>
+                      <option value="auto">Auto (show if applicable)</option>
+                      <option value="hidden">Hidden</option>
+                    </select>
+                  </div>
+                </div>
+                <span className="ecf-field-hint">Leave any field at Default to inherit Stripe&apos;s behavior.</span>
+              </div>
+            )}
+          </div>
+
           {/* ── Payment Methods ──────────────────────────── */}
           <div className="ecf-section">
             <button type="button" className="ecf-section-toggle" onClick={() => toggleSection("methods")}>
@@ -708,36 +1048,366 @@ export default function EmbeddedCheckoutFlow() {
             </button>
             {isOpen("promotions") && (
               <div className="ecf-section-body">
-                <div className="ecf-toggle-group">
-                  <label className="ecf-toggle-label">
-                    <span className="ecf-toggle-text">Allow Customer Promotion Codes</span>
-                    <div className="ecf-toggle-wrap">
-                      <input
-                        type="checkbox"
-                        checked={config.allowPromotionCodes}
-                        onChange={(e) => {
-                          set("allowPromotionCodes", e.target.checked);
-                          if (e.target.checked) set("couponId", "");
-                        }}
-                      />
-                      <span className="ecf-toggle-track" />
-                    </div>
-                  </label>
+                <div className="ecf-field">
+                  <label>Discount Mode</label>
+                  <div className="ecf-border-picker">
+                    {([
+                      ["none", "None"],
+                      ["customer_codes", "Customer enters code"],
+                      ["preapplied", "Pre-applied discount"],
+                    ] as const).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={`ecf-border-btn${config.discountMode === value ? " active" : ""}`}
+                        onClick={() => set("discountMode", value)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="ecf-field-hint">
+                    {config.discountMode === "none" && "No discount."}
+                    {config.discountMode === "customer_codes" && "Sets allow_promotion_codes — Checkout shows a promo code input."}
+                    {config.discountMode === "preapplied" && "Sets discounts[] — the discount is already applied when Checkout loads. Mutually exclusive with allow_promotion_codes."}
+                  </span>
                 </div>
 
-                <div className="ecf-field" style={{ marginTop: 14 }}>
-                  <label htmlFor="couponId">Apply Coupon ID</label>
-                  <input
-                    id="couponId"
-                    type="text"
-                    value={config.couponId}
-                    onChange={(e) => set("couponId", e.target.value)}
-                    placeholder="e.g. SUMMER20"
-                    disabled={config.allowPromotionCodes}
-                  />
-                  {config.allowPromotionCodes && (
-                    <span className="ecf-field-hint">Disabled — mutually exclusive with customer promotion codes.</span>
+                {config.discountMode === "preapplied" && (
+                  <>
+                    <div className="ecf-field" style={{ marginTop: 14 }}>
+                      <label>Apply</label>
+                      <div className="ecf-border-picker">
+                        <button
+                          type="button"
+                          className={`ecf-border-btn${config.discountSource === "coupon" ? " active" : ""}`}
+                          onClick={() => set("discountSource", "coupon")}
+                        >
+                          Coupon
+                        </button>
+                        <button
+                          type="button"
+                          className={`ecf-border-btn${config.discountSource === "promotion_code" ? " active" : ""}`}
+                          onClick={() => set("discountSource", "promotion_code")}
+                        >
+                          Promotion code
+                        </button>
+                      </div>
+                    </div>
+
+                    {discountError && <div className="ecf-error" style={{ marginTop: 14 }}>{discountError}</div>}
+
+                    {config.discountSource === "coupon" ? (
+                      <>
+                        <div className="ecf-field" style={{ marginTop: 14 }}>
+                          <label htmlFor="couponSelect">Existing Coupon</label>
+                          <select
+                            id="couponSelect"
+                            value={coupons.some((c) => c.id === config.couponId) ? config.couponId : ""}
+                            onChange={(e) => set("couponId", e.target.value)}
+                          >
+                            <option value="">Select a coupon…</option>
+                            {coupons.map((c) => {
+                              const currencyMismatch = c.amount_off != null && c.currency !== config.currency;
+                              return (
+                                <option key={c.id} value={c.id} disabled={currencyMismatch}>
+                                  {c.name ? `${c.name} (${c.id})` : c.id} — {describeCoupon(c)}
+                                  {currencyMismatch ? " — currency mismatch" : ""}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </div>
+                        <div className="ecf-field-row" style={{ marginTop: 10, alignItems: "flex-end" }}>
+                          <div className="ecf-field">
+                            <label htmlFor="couponId">Coupon ID</label>
+                            <input
+                              id="couponId"
+                              type="text"
+                              value={config.couponId}
+                              onChange={(e) => set("couponId", e.target.value)}
+                              placeholder="e.g. SUMMER20"
+                            />
+                          </div>
+                          <button type="button" className="ecf-add-btn" onClick={loadDiscounts}>
+                            Refresh list
+                          </button>
+                        </div>
+
+                        <div className="ecf-custom-field-card" style={{ marginTop: 14 }}>
+                          <div className="ecf-custom-field-header">
+                            <span className="ecf-custom-field-title">Create a new coupon</span>
+                          </div>
+                          <div className="ecf-field-row">
+                            <div className="ecf-field">
+                              <label htmlFor="newCouponName">Name</label>
+                              <input
+                                id="newCouponName"
+                                type="text"
+                                value={newCoupon.name}
+                                onChange={(e) => setNewCoupon({ ...newCoupon, name: e.target.value })}
+                                placeholder="e.g. Launch discount"
+                              />
+                            </div>
+                            <div className="ecf-field">
+                              <label htmlFor="newCouponId">ID (optional)</label>
+                              <input
+                                id="newCouponId"
+                                type="text"
+                                value={newCoupon.id}
+                                onChange={(e) => setNewCoupon({ ...newCoupon, id: e.target.value })}
+                                placeholder="Auto-generated"
+                              />
+                            </div>
+                          </div>
+                          <div className="ecf-field-row">
+                            <div className="ecf-field">
+                              <label htmlFor="newCouponType">Type</label>
+                              <select
+                                id="newCouponType"
+                                value={newCoupon.type}
+                                onChange={(e) => setNewCoupon({ ...newCoupon, type: e.target.value as NewCouponForm["type"] })}
+                              >
+                                <option value="percent">Percent off</option>
+                                <option value="amount">Amount off ({config.currency.toUpperCase()})</option>
+                              </select>
+                            </div>
+                            <div className="ecf-field">
+                              <label htmlFor="newCouponValue">{newCoupon.type === "percent" ? "Percent" : "Amount"}</label>
+                              <input
+                                id="newCouponValue"
+                                type="number"
+                                min="0"
+                                max={newCoupon.type === "percent" ? "100" : undefined}
+                                step={newCoupon.type === "percent" ? "1" : "0.01"}
+                                value={newCoupon.value}
+                                onChange={(e) => setNewCoupon({ ...newCoupon, value: e.target.value })}
+                              />
+                            </div>
+                            <div className="ecf-field">
+                              <label htmlFor="newCouponDuration">Duration</label>
+                              <select
+                                id="newCouponDuration"
+                                value={newCoupon.duration}
+                                onChange={(e) => setNewCoupon({ ...newCoupon, duration: e.target.value as NewCouponForm["duration"] })}
+                              >
+                                <option value="once">Once</option>
+                                <option value="repeating">Repeating</option>
+                                <option value="forever">Forever</option>
+                              </select>
+                            </div>
+                            {newCoupon.duration === "repeating" && (
+                              <div className="ecf-field">
+                                <label htmlFor="newCouponMonths">Months</label>
+                                <input
+                                  id="newCouponMonths"
+                                  type="number"
+                                  min="1"
+                                  value={newCoupon.durationInMonths}
+                                  onChange={(e) => setNewCoupon({ ...newCoupon, durationInMonths: e.target.value })}
+                                />
+                              </div>
+                            )}
+                          </div>
+                          {config.mode === "payment" && newCoupon.duration !== "once" && (
+                            <span className="ecf-field-hint">Duration only matters for subscriptions — one-time payments apply the coupon once.</span>
+                          )}
+                          <button
+                            type="button"
+                            className="ecf-add-btn"
+                            onClick={handleCreateCoupon}
+                            disabled={creatingCoupon || !newCoupon.value}
+                          >
+                            {creatingCoupon ? "Creating…" : "Create & apply coupon"}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="ecf-field" style={{ marginTop: 14 }}>
+                        <label htmlFor="promotionCodeId">Promotion Code</label>
+                        <select
+                          id="promotionCodeId"
+                          value={config.promotionCodeId}
+                          onChange={(e) => set("promotionCodeId", e.target.value)}
+                        >
+                          <option value="">Select a promotion code…</option>
+                          {promotionCodes.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.code} ({p.id}) — {describeCoupon(p.coupon)}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="ecf-field-hint">
+                          Passed as discounts[].promotion_code — the customer sees the code already applied.
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* ── Recommended Products ──────────────────────── */}
+          <div className="ecf-section">
+            <button type="button" className="ecf-section-toggle" onClick={() => toggleSection("recommended")}>
+              <span>Recommended Products</span>
+              <svg className={`ecf-chevron ${isOpen("recommended") ? "open" : ""}`} width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            {isOpen("recommended") && (
+              <div className="ecf-section-body">
+                <span className="ecf-field-hint">
+                  Sets optional_items — customers can add these to their order from Checkout. Uses existing Price IDs;{" "}
+                  {config.mode === "payment"
+                    ? "payment mode only accepts one-time prices."
+                    : `subscription mode accepts one-time prices and recurring prices billed every ${config.billingInterval}.`}{" "}
+                  Prices must be in {config.currency.toUpperCase()}.
+                </span>
+
+                {pricesError && <div className="ecf-error" style={{ marginTop: 10 }}>{pricesError}</div>}
+
+                {config.optionalItems.map((item) => {
+                  const selected = prices.find((p) => p.id === item.price);
+                  const ineligible = selected && !isPriceEligible(selected);
+                  return (
+                    <div key={item.id} className="ecf-custom-field-card">
+                      <div className="ecf-custom-field-header">
+                        <span className="ecf-custom-field-title">Recommended Product</span>
+                        <button type="button" className="ecf-remove-btn" onClick={() => removeOptionalItem(item.id)}>
+                          Remove
+                        </button>
+                      </div>
+                      <div className="ecf-field">
+                        <label>Price</label>
+                        <select value={item.price} onChange={(e) => updateOptionalItem(item.id, { price: e.target.value })}>
+                          <option value="">Select a price…</option>
+                          {eligiblePrices.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.productName} — {describePrice(p)}
+                            </option>
+                          ))}
+                          {ineligible && (
+                            <option value={selected.id}>{selected.productName} — {describePrice(selected)}</option>
+                          )}
+                        </select>
+                        {ineligible && (
+                          <span className="ecf-field-hint">
+                            Not compatible with the current currency / mode / interval — it won&apos;t be sent.
+                          </span>
+                        )}
+                      </div>
+                      <div className="ecf-field-row" style={{ marginTop: 10 }}>
+                        <div className="ecf-field ecf-field-narrow">
+                          <label>Quantity</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={item.quantity}
+                            onChange={(e) => updateOptionalItem(item.id, { quantity: parseInt(e.target.value, 10) || 1 })}
+                          />
+                        </div>
+                        <label className="ecf-toggle-label" style={{ alignSelf: "flex-end" }}>
+                          <span className="ecf-toggle-text">Adjustable quantity</span>
+                          <div className="ecf-toggle-wrap">
+                            <input
+                              type="checkbox"
+                              checked={item.adjustable}
+                              onChange={(e) => updateOptionalItem(item.id, { adjustable: e.target.checked })}
+                            />
+                            <span className="ecf-toggle-track" />
+                          </div>
+                        </label>
+                        {item.adjustable && (
+                          <>
+                            <div className="ecf-field ecf-field-narrow">
+                              <label>Min</label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={item.minimum}
+                                onChange={(e) => updateOptionalItem(item.id, { minimum: parseInt(e.target.value, 10) || 0 })}
+                              />
+                            </div>
+                            <div className="ecf-field ecf-field-narrow">
+                              <label>Max</label>
+                              <input
+                                type="number"
+                                min="1"
+                                max="999"
+                                value={item.maximum}
+                                onChange={(e) => updateOptionalItem(item.id, { maximum: parseInt(e.target.value, 10) || 1 })}
+                              />
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {config.optionalItems.length < 10 ? (
+                  <button type="button" className="ecf-add-btn" onClick={addOptionalItem}>
+                    + Add Recommended Product
+                  </button>
+                ) : (
+                  <span className="ecf-field-hint">Maximum of 10 recommended products reached.</span>
+                )}
+
+                <div className="ecf-custom-field-card" style={{ marginTop: 6 }}>
+                  <div className="ecf-custom-field-header">
+                    <span className="ecf-custom-field-title">Create a new product</span>
+                  </div>
+                  <div className="ecf-field-row">
+                    <div className="ecf-field">
+                      <label htmlFor="newProductName">Name</label>
+                      <input
+                        id="newProductName"
+                        type="text"
+                        value={newProduct.name}
+                        onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
+                        placeholder="e.g. Extended warranty"
+                      />
+                    </div>
+                    <div className="ecf-field ecf-field-narrow">
+                      <label htmlFor="newProductAmount">Amount ({config.currency.toUpperCase()})</label>
+                      <input
+                        id="newProductAmount"
+                        type="number"
+                        min="0.5"
+                        step="0.01"
+                        value={newProduct.amount}
+                        onChange={(e) => setNewProduct({ ...newProduct, amount: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  {config.mode === "subscription" && (
+                    <label className="ecf-toggle-label">
+                      <span className="ecf-toggle-text">Recurring (every {config.billingInterval})</span>
+                      <div className="ecf-toggle-wrap">
+                        <input
+                          type="checkbox"
+                          checked={newProduct.recurring}
+                          onChange={(e) => setNewProduct({ ...newProduct, recurring: e.target.checked })}
+                        />
+                        <span className="ecf-toggle-track" />
+                      </div>
+                    </label>
                   )}
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button
+                      type="button"
+                      className="ecf-add-btn"
+                      onClick={handleCreateProduct}
+                      disabled={creatingProduct || !newProduct.name || !newProduct.amount || config.optionalItems.length >= 10}
+                    >
+                      {creatingProduct ? "Creating…" : "Create & recommend"}
+                    </button>
+                    <button type="button" className="ecf-add-btn" onClick={loadPrices}>
+                      Refresh prices
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

@@ -289,6 +289,73 @@
   border: 1px solid #bae6fd;
 }
 
+/* ── OBO toggle ──────────────────────────────────────────────────────────── */
+.dm-obo-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dm-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dm-toggle-wrap {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.dm-toggle-wrap input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.dm-toggle-track {
+  position: absolute;
+  inset: 0;
+  background: #d1d5db;
+  border-radius: 20px;
+  transition: background 0.2s;
+}
+
+.dm-toggle-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.dm-toggle-wrap input:checked ~ .dm-toggle-track {
+  background: #625afa;
+}
+
+.dm-toggle-wrap input:checked ~ .dm-toggle-track::after {
+  transform: translateX(16px);
+}
+
+.dm-toggle-text {
+  font-size: 13.5px;
+  color: #1a1f36;
+}
+
+.dm-input--account {
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 12.5px;
+}
+
 /* ── Error ───────────────────────────────────────────────────────────────── */
 .dm-error {
   background: #fef2f2;

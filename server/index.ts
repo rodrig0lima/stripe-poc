@@ -61,12 +61,12 @@ app.post(
           // Payouts
           payouts: {
             enabled: true,
-            features: { instant_payouts: false, standard_payouts: false, edit_payout_schedule: false },
+            features: { instant_payouts: true, standard_payouts: true, edit_payout_schedule: true },
           },
           payouts_list: { enabled: true },
           balances: {
             enabled: true,
-            features: { instant_payouts: false, standard_payouts: false, edit_payout_schedule: false },
+            features: { instant_payouts: true, standard_payouts: true, edit_payout_schedule: true },
           },
 
           // Tax
@@ -131,6 +131,13 @@ interface CheckoutSessionBody {
   // Promotions
   allowPromotionCodes: boolean;
   couponId: string;
+  promotionCodeId?: string;
+  // Recommended products (optional_items) — must reference existing Price IDs
+  optionalItems?: Array<{
+    price: string;
+    quantity: number;
+    adjustableQuantity?: { enabled: boolean; minimum?: number; maximum?: number };
+  }>;
   // Custom Fields
   customFields: Array<{
     key: string;
@@ -152,6 +159,12 @@ interface CheckoutSessionBody {
     metadata?: Array<{ key: string; value: string }>;
     amountTaxDisplay?: "exclude_tax" | "include_inclusive_tax" | "";
     renderingTemplate?: string;
+  };
+  // Consent Collection
+  consentCollection?: {
+    promotions?: "auto" | "none" | "";
+    termsOfService?: "none" | "required" | "";
+    paymentMethodReuseAgreement?: "auto" | "hidden" | "";
   };
   // Custom Text
   customTextSubmit: string;
@@ -181,10 +194,11 @@ app.post(
       productName, amount, currency, mode, billingInterval,
       billingAddressCollection, phoneNumberCollection, taxIdCollection,
       paymentMethodTypes, savedPaymentMethods, adaptivePricing,
-      allowPromotionCodes, couponId,
+      allowPromotionCodes, couponId, promotionCodeId,
+      optionalItems,
       delayDays,
       invoiceCreation,
-      customFields, customTextSubmit, customTextAfterSubmit,
+      customFields, consentCollection, customTextSubmit, customTextAfterSubmit,
       branding,
     } = req.body;
 
@@ -253,11 +267,37 @@ app.post(
         params.saved_payment_method_options = { payment_method_save: savedPaymentMethods };
       }
 
-      // Promotions — allow_promotion_codes and discounts are mutually exclusive
+      // Promotions — allow_promotion_codes and discounts are mutually exclusive.
+      // A pre-applied discount can be either a coupon or a promotion code (not both).
       if (allowPromotionCodes) {
         params.allow_promotion_codes = true;
+      } else if (promotionCodeId) {
+        params.discounts = [{ promotion_code: promotionCodeId }];
       } else if (couponId) {
         params.discounts = [{ coupon: couponId }];
+      }
+
+      // Recommended products — optional_items is not typed in stripe@16, so it's set via cast.
+      // Stripe allows up to 10; payment mode only accepts one-time prices.
+      const validOptionalItems = (optionalItems ?? []).filter((i) => i.price);
+      if (validOptionalItems.length > 10) {
+        res.status(400).json({ error: "At most 10 optional items are allowed" });
+        return;
+      }
+      if (validOptionalItems.length > 0) {
+        (params as Record<string, unknown>).optional_items = validOptionalItems.map((i) => ({
+          price: i.price,
+          quantity: i.quantity ?? 1,
+          ...(i.adjustableQuantity?.enabled
+            ? {
+                adjustable_quantity: {
+                  enabled: true,
+                  ...(i.adjustableQuantity.minimum != null ? { minimum: i.adjustableQuantity.minimum } : {}),
+                  ...(i.adjustableQuantity.maximum != null ? { maximum: i.adjustableQuantity.maximum } : {}),
+                },
+              }
+            : {}),
+        }));
       }
 
       // Custom fields
@@ -303,6 +343,17 @@ app.post(
         if (Object.keys(bs).length > 0) {
           (params as Record<string, unknown>).branding_settings = bs;
         }
+      }
+
+      // Consent collection
+      if (consentCollection) {
+        const cc: Stripe.Checkout.SessionCreateParams.ConsentCollection = {};
+        if (consentCollection.promotions) cc.promotions = consentCollection.promotions;
+        if (consentCollection.termsOfService) cc.terms_of_service = consentCollection.termsOfService;
+        if (consentCollection.paymentMethodReuseAgreement) {
+          cc.payment_method_reuse_agreement = { position: consentCollection.paymentMethodReuseAgreement };
+        }
+        if (Object.keys(cc).length > 0) params.consent_collection = cc;
       }
 
       // Invoice creation — only applies to payment mode; subscriptions always generate invoices
@@ -479,11 +530,189 @@ app.get(
   "/checkout-session/:sessionId",
   async (req: Request<{ sessionId: string }>, res: Response) => {
     try {
-      const session = await stripe.checkout.sessions.retrieve(req.params.sessionId);
+      const session = await stripe.checkout.sessions.retrieve(req.params.sessionId, {
+        expand: ["total_details.breakdown", "line_items"],
+      });
       res.json({ session });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error";
       console.error("Error retrieving checkout session:", message);
+      res.status(500).json({ error: message });
+    }
+  }
+);
+
+// ─── Coupons & Promotion Codes ───────────────────────────────────────────────
+
+function serializeCoupon(c: Stripe.Coupon) {
+  return {
+    id: c.id,
+    name: c.name,
+    percent_off: c.percent_off,
+    amount_off: c.amount_off,
+    currency: c.currency,
+    duration: c.duration,
+    duration_in_months: c.duration_in_months,
+    valid: c.valid,
+  };
+}
+
+/**
+ * GET /coupons
+ * Lists valid coupons on the platform account (used to pre-apply a discount in Checkout).
+ */
+app.get("/coupons", async (_req: Request, res: Response) => {
+  try {
+    const coupons = await stripe.coupons.list({ limit: 50 });
+    res.json({ coupons: coupons.data.filter((c) => c.valid).map(serializeCoupon) });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("Error listing coupons:", message);
+    res.status(500).json({ error: message });
+  }
+});
+
+interface CreateCouponBody {
+  id?: string;
+  name?: string;
+  percentOff?: number;
+  amountOff?: number; // major units, e.g. 5.00
+  currency?: string;
+  duration: "once" | "repeating" | "forever";
+  durationInMonths?: number;
+}
+
+/**
+ * POST /coupons
+ * Creates a coupon on the platform account. Exactly one of percentOff / amountOff is required;
+ * amountOff also requires currency. durationInMonths is required when duration is "repeating".
+ */
+app.post("/coupons", async (req: Request<object, object, CreateCouponBody>, res: Response) => {
+  const { id, name, percentOff, amountOff, currency, duration, durationInMonths } = req.body;
+
+  if ((percentOff == null) === (amountOff == null)) {
+    res.status(400).json({ error: "Provide exactly one of percentOff or amountOff" });
+    return;
+  }
+  if (amountOff != null && !currency) {
+    res.status(400).json({ error: "currency is required for amountOff coupons" });
+    return;
+  }
+  if (duration === "repeating" && !durationInMonths) {
+    res.status(400).json({ error: "durationInMonths is required for repeating coupons" });
+    return;
+  }
+
+  try {
+    const coupon = await stripe.coupons.create({
+      ...(id ? { id } : {}),
+      ...(name ? { name } : {}),
+      ...(percentOff != null
+        ? { percent_off: percentOff }
+        : { amount_off: Math.round(amountOff! * 100), currency }),
+      duration: duration ?? "once",
+      ...(duration === "repeating" ? { duration_in_months: durationInMonths } : {}),
+    });
+    res.json({ coupon: serializeCoupon(coupon) });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("Error creating coupon:", message);
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * GET /promotion-codes
+ * Lists active promotion codes (with their coupon) on the platform account.
+ */
+app.get("/promotion-codes", async (_req: Request, res: Response) => {
+  try {
+    const codes = await stripe.promotionCodes.list({ active: true, limit: 50 });
+    res.json({
+      promotionCodes: codes.data.map((p) => ({
+        id: p.id,
+        code: p.code,
+        coupon: serializeCoupon(p.coupon),
+      })),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("Error listing promotion codes:", message);
+    res.status(500).json({ error: message });
+  }
+});
+
+// ─── Recommended Products (optional_items) ───────────────────────────────────
+
+function serializePrice(p: Stripe.Price) {
+  const product = p.product as Stripe.Product;
+  return {
+    id: p.id,
+    productId: product.id,
+    productName: product.name,
+    unit_amount: p.unit_amount,
+    currency: p.currency,
+    type: p.type,
+    interval: p.recurring?.interval ?? null,
+  };
+}
+
+/**
+ * GET /prices
+ * Lists active prices with fixed amounts on active products, for use as optional_items.
+ * Query param: currency (optional filter).
+ */
+app.get("/prices", async (req: Request<object, object, object, { currency?: string }>, res: Response) => {
+  try {
+    const prices = await stripe.prices.list({
+      active: true,
+      limit: 100,
+      expand: ["data.product"],
+      ...(req.query.currency ? { currency: req.query.currency } : {}),
+    });
+    res.json({
+      prices: prices.data
+        .filter((p) => p.unit_amount != null && (p.product as Stripe.Product).active)
+        .map(serializePrice),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("Error listing prices:", message);
+    res.status(500).json({ error: message });
+  }
+});
+
+/**
+ * POST /products
+ * Creates a product with a default price, so it can be offered as a recommended product.
+ * Body: { name, amount (major units), currency, interval? } — interval makes the price recurring.
+ */
+app.post(
+  "/products",
+  async (
+    req: Request<object, object, { name: string; amount: number; currency: string; interval?: "day" | "week" | "month" | "year" }>,
+    res: Response
+  ) => {
+    const { name, amount, currency, interval } = req.body;
+    if (!name || !amount || !currency) {
+      res.status(400).json({ error: "name, amount and currency are required" });
+      return;
+    }
+    try {
+      const product = await stripe.products.create({
+        name,
+        default_price_data: {
+          currency,
+          unit_amount: Math.round(amount * 100),
+          ...(interval ? { recurring: { interval } } : {}),
+        },
+        expand: ["default_price"],
+      });
+      const price = product.default_price as Stripe.Price;
+      res.json({ price: serializePrice({ ...price, product }) });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error("Error creating product:", message);
       res.status(500).json({ error: message });
     }
   }
@@ -496,11 +725,13 @@ app.get(
  * Creates a charge using a Stripe test token that immediately triggers a dispute.
  * type: "fraud" uses tok_createDispute
  * type: "inquiry" uses tok_createDisputeInquiry
+ * onBehalfOf: when set, creates a destination charge with on_behalf_of (OBO dispute)
  */
 app.post(
   "/admin/create-test-dispute",
-  async (req: Request<object, object, { type?: "fraud" | "inquiry" }>, res: Response) => {
+  async (req: Request<object, object, { type?: "fraud" | "inquiry"; onBehalfOf?: string }>, res: Response) => {
     const type = req.body.type ?? "fraud";
+    const { onBehalfOf } = req.body;
     const source = type === "inquiry" ? "tok_createDisputeInquiry" : "tok_createDispute";
 
     try {
@@ -508,7 +739,11 @@ app.post(
         amount: 1000,
         currency: "usd",
         source,
-        description: `Test ${type} dispute — auto-created`,
+        description: `Test ${type} dispute — auto-created${onBehalfOf ? " (OBO)" : ""}`,
+        ...(onBehalfOf ? {
+          destination: { account: onBehalfOf },
+          on_behalf_of: onBehalfOf,
+        } : {}),
       });
 
       // Retrieve with dispute expanded — test tokens create the dispute immediately
@@ -523,6 +758,7 @@ app.post(
         dispute: dispute
           ? { id: dispute.id, status: dispute.status, reason: dispute.reason, amount: dispute.amount, currency: dispute.currency }
           : null,
+        onBehalfOf: onBehalfOf ?? null,
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error";

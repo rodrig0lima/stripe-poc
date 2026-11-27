@@ -2,6 +2,7 @@ import { useState } from "react";
 import "./DisputeManager.css";
 
 const SERVER_URL = (import.meta.env.VITE_SERVER_URL as string) ?? "http://localhost:3001";
+const ACCOUNT_ID = import.meta.env.VITE_STRIPE_ACCOUNT_ID as string;
 
 interface DisputeInfo {
   id: string;
@@ -16,6 +17,7 @@ interface DisputeInfo {
 interface CreatedDispute {
   charge: { id: string; amount: number; currency: string };
   dispute: DisputeInfo | null;
+  onBehalfOf: string | null;
 }
 
 function formatCurrency(amount: number, currency: string) {
@@ -40,6 +42,8 @@ function StatusBadge({ status }: { status: string }) {
 export default function DisputeManager() {
   // ── Create test dispute ──────────────────────────────────────────────────
   const [createType, setCreateType] = useState<"fraud" | "inquiry">("fraud");
+  const [obo, setObo] = useState(false);
+  const [oboAccount, setOboAccount] = useState(ACCOUNT_ID ?? "");
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<CreatedDispute | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -52,7 +56,10 @@ export default function DisputeManager() {
       const res = await fetch(`${SERVER_URL}/admin/create-test-dispute`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type: createType }),
+        body: JSON.stringify({
+          type: createType,
+          ...(obo && oboAccount ? { onBehalfOf: oboAccount } : {}),
+        }),
       });
       const data = await res.json();
       if (data.error) throw new Error(data.error);
@@ -161,10 +168,33 @@ export default function DisputeManager() {
           </label>
         </div>
 
+        <div className="dm-obo-row">
+          <label className="dm-toggle-label">
+            <div className="dm-toggle-wrap">
+              <input
+                type="checkbox"
+                checked={obo}
+                onChange={(e) => setObo(e.target.checked)}
+              />
+              <span className="dm-toggle-track" />
+            </div>
+            <span className="dm-toggle-text">On behalf of connected account</span>
+          </label>
+          {obo && (
+            <input
+              className="dm-input dm-input--account"
+              type="text"
+              placeholder="acct_..."
+              value={oboAccount}
+              onChange={(e) => setOboAccount(e.target.value)}
+            />
+          )}
+        </div>
+
         <button
           className="dm-btn dm-btn--danger"
           onClick={handleCreate}
-          disabled={creating}
+          disabled={creating || (obo && !oboAccount.trim())}
         >
           {creating ? "Creating…" : "Create Test Dispute"}
         </button>
@@ -182,6 +212,12 @@ export default function DisputeManager() {
               <span>Amount</span>
               <strong>{formatCurrency(created.charge.amount, created.charge.currency)}</strong>
             </div>
+            {created.onBehalfOf && (
+              <div className="dm-result-row">
+                <span>On behalf of</span>
+                <code>{created.onBehalfOf}</code>
+              </div>
+            )}
             {created.dispute ? (
               <>
                 <div className="dm-result-row">
